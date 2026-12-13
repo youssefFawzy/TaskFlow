@@ -267,7 +267,7 @@ function renderUpcomingTasks(tasks) {
     ? upcoming.map(task => {
         const ownerName = userIsAdmin && task.userId ? (userMap[task.userId] || 'Member') : null;
         return `
-          <a class="upcoming-task" href="task-form.html?id=${encodeURIComponent(task.id)}">
+          <a class="upcoming-task" href="tasks/create?id=${encodeURIComponent(task.id)}">
             <span class="upcoming-priority ${getCalendarPriority(task)}"></span>
             <span class="upcoming-task-info">
               <strong>${escapeHTML(task.title || 'Untitled task')}</strong>

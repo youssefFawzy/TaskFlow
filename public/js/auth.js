@@ -150,14 +150,18 @@ function isAdmin() {
 
 /**
  * Require user to be logged in.
- * If not logged in, redirects to login.html.
+ * If not logged in, redirects to /login.
  * @param {boolean} allowGuest - if false, guest users will also be redirected. Default true.
  */
 function requireLogin(allowGuest = true) {
   const session = getSession();
   if (!session || !session.userId) {
-    const current = encodeURIComponent(window.location.pathname.split('/').pop() || 'tasks.html');
-    window.location.href = `login.html?redirect=${current}`;
+    const basePath = new URL(document.baseURI).pathname;
+    const currentPath = window.location.pathname.startsWith(basePath)
+      ? window.location.pathname.slice(basePath.length)
+      : 'tasks';
+    const current = encodeURIComponent(currentPath || 'tasks');
+    window.location.href = appUrl(`login?redirect=${current}`);
     return false;
   }
 
@@ -166,7 +170,7 @@ function requireLogin(allowGuest = true) {
       showToast('Please create an account or log in to access this page.', 'warning');
     }
     setTimeout(() => {
-      window.location.href = 'login.html';
+      window.location.href = appUrl('login');
     }, 1200);
     return false;
   }
@@ -176,7 +180,7 @@ function requireLogin(allowGuest = true) {
 
 /**
  * Require user to have the "admin" role.
- * Non-admins are redirected back to tasks.html with an alert toast.
+ * Non-admins are redirected back to /tasks with an alert toast.
  */
 function requireAdmin() {
   if (!requireLogin(false)) return false;
@@ -189,7 +193,7 @@ function requireAdmin() {
       alert('Access denied: Administrator privileges required.');
     }
     setTimeout(() => {
-      window.location.href = 'tasks.html';
+      window.location.href = appUrl('tasks');
     }, 1200);
     return false;
   }
@@ -198,7 +202,7 @@ function requireAdmin() {
 }
 
 /**
- * Log out the active user, clears session and redirects to login.html.
+ * Log out the active user, clears session and redirects to /login.
  */
 function logoutUser() {
   clearSession();
@@ -206,7 +210,7 @@ function logoutUser() {
     showToast('Logged out successfully.', 'info');
   }
   setTimeout(() => {
-    window.location.href = 'login.html';
+    window.location.href = appUrl('login');
   }, 400);
 }
 
@@ -305,7 +309,7 @@ function loginAsGuest() {
   if (typeof showToast === 'function') {
     showToast('Browsing in guest mode.', 'info');
   }
-  window.location.href = 'tasks.html';
+  window.location.href = appUrl('tasks');
 }
 
 /* =========================================================================
@@ -373,7 +377,7 @@ function syncSidebarUser() {
     if (loginBtn) {
       const iconMarkup = typeof icon === 'function' ? icon('login') : '→';
       loginBtn.innerHTML = `${iconMarkup} Log in`;
-      loginBtn.href = 'login.html';
+      loginBtn.href = 'login';
     }
   } else {
     avatarEl.textContent = 'G';
@@ -476,12 +480,12 @@ function setupLoginPage() {
     const redirectUrl = params.get('redirect');
 
     setTimeout(() => {
-      if (redirectUrl && !redirectUrl.includes('login.html')) {
-        window.location.href = decodeURIComponent(redirectUrl);
+      if (redirectUrl && !redirectUrl.includes('login')) {
+        window.location.href = appUrl(redirectUrl);
       } else if (result.user.role === 'admin') {
-        window.location.href = 'admin.html';
+        window.location.href = appUrl('admin');
       } else {
-        window.location.href = 'tasks.html';
+        window.location.href = appUrl('tasks');
       }
     }, 500);
   });
@@ -556,7 +560,7 @@ function setupRegisterPage() {
     }
 
     setTimeout(() => {
-      window.location.href = 'tasks.html';
+      window.location.href = appUrl('tasks');
     }, 600);
   });
 }
@@ -755,7 +759,7 @@ function setupProfilePage() {
         showToast('Your account has been deleted.', 'info');
       }
       setTimeout(() => {
-        window.location.href = 'login.html';
+        window.location.href = appUrl('login');
       }, 500);
     });
   }

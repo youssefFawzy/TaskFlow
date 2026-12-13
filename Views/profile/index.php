@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/TaskFlow/">
   <title>Profile · TaskFlow</title>
-  <link rel="stylesheet" href="../css/main.css">
-  <link rel="stylesheet" href="../css/auth.css">
+  <link rel="stylesheet" href="public/css/main.css">
+  <link rel="stylesheet" href="public/css/auth.css">
 </head>
 <body>
 
@@ -27,8 +28,8 @@
               </div>
             </div>
             <div class="flex gap-2">
-              <a href="login.html" class="btn btn-secondary btn-sm">Log In</a>
-              <a href="register.html" class="btn btn-primary btn-sm">Sign Up Free</a>
+              <a href="login" class="btn btn-secondary btn-sm">Log In</a>
+              <a href="register" class="btn btn-primary btn-sm">Sign Up Free</a>
             </div>
           </div>
 
@@ -52,7 +53,7 @@
             </div>
 
             <div class="profile-hero-actions">
-              <a href="tasks.html" class="btn btn-secondary">
+              <a href="tasks" class="btn btn-secondary">
                 <svg class="icon" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg>
                 View My Tasks
               </a>
@@ -217,8 +218,8 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="../js/layout.js"></script>
-  <script src="../js/auth.js"></script>
+  <script src="public/js/layout.js"></script>
+  <script src="public/js/auth.js"></script>
   <script>
     initPage('profile', 'Profile', 'Manage your account and view task stats');
   </script>

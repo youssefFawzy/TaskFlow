@@ -1,6 +1,10 @@
 /* =========================================================================
    1. ICONS  (simple SVG drawings — no icon library needed)
    ========================================================================= */
+function appUrl(path) {
+  return new URL(path, document.baseURI).href;
+}
+
 const ICONS = {
   logo: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   tasks: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>',
@@ -44,15 +48,15 @@ function icon(name) {
    2. SIDEBAR LINKS  (add a new page here and it appears on every page)
    ========================================================================= */
 const MENU_LINKS = [
-  { page: 'tasks', label: 'My Tasks', href: 'tasks.html', icon: 'tasks' },
-  { page: 'task-form', label: 'Add Task', href: 'task-form.html', icon: 'plus' },
-  { page: 'categories', label: 'Categories', href: 'categories.html', icon: 'tag' },
-  { page: 'calendar', label: 'Calendar', href: 'calendar.html', icon: 'calendar' },
-  { page: 'profile', label: 'Profile', href: 'profile.html', icon: 'user' }
+  { page: 'tasks', label: 'My Tasks', href: 'tasks', icon: 'tasks' },
+  { page: 'task-form', label: 'Add Task', href: 'tasks/create', icon: 'plus' },
+  { page: 'categories', label: 'Categories', href: 'categories', icon: 'tag' },
+  { page: 'calendar', label: 'Calendar', href: 'calendar', icon: 'calendar' },
+  { page: 'profile', label: 'Profile', href: 'profile', icon: 'user' }
 ];
 
 const ADMIN_LINKS = [
-  { page: 'admin', label: 'Admin Dashboard', href: 'admin.html', icon: 'shield' }
+  { page: 'admin', label: 'Admin Dashboard', href: 'admin', icon: 'shield' }
 ];
 
 /** Checks if active user has administrator privileges */
@@ -98,7 +102,7 @@ function renderSidebar(activePage) {
   }
 
   sidebar.innerHTML = `
-    <a href="../index.html" class="brand" id="sidebar-brand">
+    <a href="" class="brand" id="sidebar-brand">
       <span class="brand-logo">${icon('logo')}</span>
       <span>Task<span class="text-gradient">Flow</span></span>
     </a>
@@ -121,7 +125,7 @@ function renderSidebar(activePage) {
           <p class="sidebar-user-role" id="sidebar-user-role">Not logged in</p>
         </div>
       </div>
-      <a href="login.html" class="btn btn-secondary btn-block" id="sidebar-login-btn">
+      <a href="login" class="btn btn-secondary btn-block" id="sidebar-login-btn">
         ${icon('login')} Log in
       </a>
     </div>`;
@@ -169,12 +173,12 @@ function renderTopbar(title, subtitle = '') {
         ${icon('bell')}<span class="dot hidden" id="notif-count">0</span>
       </button>
       <button class="btn-icon" id="theme-toggle" aria-label="Change theme"></button>
-      <a href="task-form.html" class="btn btn-primary btn-sm" id="topbar-add-task">${icon('plus')} New Task</a>
+      <a href="tasks/create" class="btn btn-primary btn-sm" id="topbar-add-task">${icon('plus')} New Task</a>
     </div>`;
 
   document.getElementById('menu-toggle').addEventListener('click', openSidebar);
   document.getElementById('notif-bell').addEventListener('click', () => {
-    window.location.href = 'calendar.html';
+    window.location.href = appUrl('calendar');
   });
   applyTheme();
 }

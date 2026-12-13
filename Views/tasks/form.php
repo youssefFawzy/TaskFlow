@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/TaskFlow/">
   <title>Add Task · TaskFlow</title>
-  <link rel="stylesheet" href="../css/main.css">
-  <link rel="stylesheet" href="../css/task-form.css">
-  <link rel="stylesheet" href="../css/task-card.css">
+  <link rel="stylesheet" href="public/css/main.css">
+  <link rel="stylesheet" href="public/css/task-form.css">
+  <link rel="stylesheet" href="public/css/task-card.css">
 </head>
 <body>
 
@@ -130,7 +131,7 @@
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
                   Add Task
                 </button>
-                <a href="tasks.html" class="btn btn-secondary" id="cancel-btn">Cancel</a>
+                <a href="tasks" class="btn btn-secondary" id="cancel-btn">Cancel</a>
                 <button type="button" class="btn btn-danger hidden" id="delete-task-btn">
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
                   Delete
@@ -160,11 +161,11 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="../js/layout.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/category-data.js"></script>
-  <script src="../js/task-actions.js"></script>
-  <script src="../js/task-form.js"></script>
+  <script src="public/js/layout.js"></script>
+  <script src="public/js/auth.js"></script>
+  <script src="public/js/category-data.js"></script>
+  <script src="public/js/task-actions.js"></script>
+  <script src="public/js/task-form.js"></script>
   <script>
     initPage('task-form', 'Add Task');
     initForm();

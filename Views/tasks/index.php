@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/TaskFlow/">
   <title>My Tasks · TaskFlow</title>
-  <link rel="stylesheet" href="../css/main.css">
-  <link rel="stylesheet" href="../css/task-card.css">
-  <link rel="stylesheet" href="../css/tasks.css">
+  <link rel="stylesheet" href="public/css/main.css">
+  <link rel="stylesheet" href="public/css/task-card.css">
+  <link rel="stylesheet" href="public/css/tasks.css">
 </head>
 <body>
 
@@ -20,7 +21,7 @@
             <h1 class="page-title">My Tasks</h1>
             <p class="page-subtitle">Plan your day and keep every deadline in sight.</p>
           </div>
-          <a href="task-form.html" class="btn btn-primary" id="add-task-btn">
+          <a href="tasks/create" class="btn btn-primary" id="add-task-btn">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             Add task
           </a>
@@ -100,18 +101,18 @@
           </div>
           <h3 id="empty-state-title">No tasks yet</h3>
           <p class="text-muted" id="empty-state-message">Add your first task and it will show up here.</p>
-          <a href="task-form.html" class="btn btn-primary mt-4" id="empty-state-add">Create a task</a>
+          <a href="tasks/create" class="btn btn-primary mt-4" id="empty-state-add">Create a task</a>
         </section>
       </main>
     </div>
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="../js/layout.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/category-data.js"></script>
-  <script src="../js/task-actions.js"></script>
-  <script src="../js/tasks.js"></script>
+  <script src="public/js/layout.js"></script>
+  <script src="public/js/auth.js"></script>
+  <script src="public/js/category-data.js"></script>
+  <script src="public/js/task-actions.js"></script>
+  <script src="public/js/tasks.js"></script>
   <script>
     initPage('tasks', 'My Tasks', 'Stay organized');
     initTasksPage();

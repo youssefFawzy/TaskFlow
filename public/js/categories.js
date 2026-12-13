@@ -31,7 +31,7 @@ function renderCategories() {
       const categoryTasks = tasks.filter(task => task.category === category.id);
       const completed = categoryTasks.filter(task => task.status === 'completed').length;
       const progress = categoryTasks.length ? Math.round(completed / categoryTasks.length * 100) : 0;
-      const href = `tasks.html?category=${encodeURIComponent(category.id)}`;
+      const href = `tasks?category=${encodeURIComponent(category.id)}`;
       const canDelete = !category.isDefault || userIsAdmin;
       const deleteTooltip = category.isDefault
         ? (userIsAdmin ? 'Delete default category (Admin)' : 'Only administrators can delete default categories')

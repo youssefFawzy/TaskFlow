@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/TaskFlow/">
   <title>Admin Dashboard · TaskFlow</title>
-  <link rel="stylesheet" href="../css/main.css">
-  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="stylesheet" href="public/css/main.css">
+  <link rel="stylesheet" href="public/css/admin.css">
 </head>
 <body>
 
@@ -200,7 +201,7 @@
                 </tr>
               </thead>
               <tbody id="users-table-body">
-                <!-- Injected dynamically via js/admin.js -->
+                <!-- Injected dynamically via /js/admin.js -->
               </tbody>
             </table>
           </div>
@@ -369,11 +370,11 @@
   <div class="bg-glow" aria-hidden="true"></div>
 
   <!-- Core Scripts -->
-  <script src="../js/layout.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/category-data.js"></script>
-  <script src="../js/task-actions.js"></script>
-  <script src="../js/admin.js"></script>
+  <script src="public/js/layout.js"></script>
+  <script src="public/js/auth.js"></script>
+  <script src="public/js/category-data.js"></script>
+  <script src="public/js/task-actions.js"></script>
+  <script src="public/js/admin.js"></script>
   <script>
     initPage('admin', 'Admin Dashboard', 'Monitor users & tasks');
     initAdminDashboard();

@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/TaskFlow/">
   <title>Categories · TaskFlow</title>
-  <link rel="stylesheet" href="../css/main.css">
-  <link rel="stylesheet" href="../css/categories.css">
+  <link rel="stylesheet" href="public/css/main.css">
+  <link rel="stylesheet" href="public/css/categories.css">
 </head>
 <body>
 
@@ -96,11 +97,11 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="../js/layout.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/category-data.js"></script>
-  <script src="../js/task-actions.js"></script>
-  <script src="../js/categories.js"></script>
+  <script src="public/js/layout.js"></script>
+  <script src="public/js/auth.js"></script>
+  <script src="public/js/category-data.js"></script>
+  <script src="public/js/task-actions.js"></script>
+  <script src="public/js/categories.js"></script>
   <script>
     initPage('categories', 'Categories', 'Organize your tasks');
     initCategoriesPage();

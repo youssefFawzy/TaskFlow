@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/TaskFlow/">
   <title>Log in · TaskFlow</title>
-  <link rel="stylesheet" href="../css/main.css">
-  <link rel="stylesheet" href="../css/auth.css">
+  <link rel="stylesheet" href="public/css/main.css">
+  <link rel="stylesheet" href="public/css/auth.css">
 </head>
 <body>
 
   <!-- Top bar navigation -->
   <header class="auth-nav">
-    <a href="../index.html" class="brand" id="auth-nav-brand">
+    <a href="" class="brand" id="auth-nav-brand">
       <span class="brand-logo">
         <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       </span>
@@ -21,14 +22,14 @@
       <button class="btn-icon" id="theme-toggle" aria-label="Toggle theme">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
-      <a href="../index.html" class="btn btn-ghost btn-sm">← Back home</a>
+      <a href="" class="btn btn-ghost btn-sm">Back home</a>
     </div>
   </header>
 
   <main class="auth-page">
     <div class="auth-card">
       <div class="auth-header">
-        <a href="../index.html" class="auth-logo-badge" title="Go to homepage">
+        <a href="" class="auth-logo-badge" title="Go to homepage">
           <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
         </a>
         <h1>Welcome back</h1>
@@ -104,18 +105,18 @@
       <div class="auth-divider">or</div>
 
       <!-- Guest Continue -->
-      <a href="tasks.html" class="btn btn-secondary btn-block" id="continue-guest-btn">
+      <a href="tasks" class="btn btn-secondary btn-block" id="continue-guest-btn">
         <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
         <span>Continue as guest</span>
       </a>
 
       <div class="auth-footer">
-        <p>Don't have an account? <a href="register.html" id="link-to-register">Sign up free</a></p>
+        <p>Don't have an account? <a href="register" id="link-to-register">Sign up free</a></p>
       </div>
     </div>
   </main>
 
-  <script src="../js/layout.js"></script>
-  <script src="../js/auth.js"></script>
+  <script src="public/js/layout.js"></script>
+  <script src="public/js/auth.js"></script>
 </body>
 </html>

@@ -110,7 +110,7 @@ function isOverdue(task) {
 
 /* =========================================================================
    5. CREATE TASK CARD   (returns HTML string)
-      Used by:  task-form.js (live preview)  ·  Member 4 (tasks.html list)
+      Used by:  task-form.js (live preview)  ·  Member 4 (/tasks list)
    ========================================================================= */
 
 /**
@@ -158,7 +158,7 @@ function createTaskCard(task) {
         </div>
 
         <div class="task-card-actions">
-          <a href="task-form.html?id=${task.id}" class="btn-icon btn-edit" aria-label="Edit task">
+          <a href="tasks/create?id=${task.id}" class="btn-icon btn-edit" aria-label="Edit task">
             ${icon('edit')}
           </a>
           <button class="btn-icon btn-delete"
@@ -272,6 +272,6 @@ async function confirmDelete(id) {
   // If we are on the task-form page in edit mode, redirect to tasks
   const params = new URLSearchParams(window.location.search);
   if (params.get('id') === id) {
-    setTimeout(() => { window.location.href = 'tasks.html'; }, 400);
+    setTimeout(() => { window.location.href = appUrl('tasks'); }, 400);
   }
 }

@@ -24,7 +24,7 @@ function initForm() {
     showToast('Custom categories could not be loaded. Check browser storage and try again.', 'error');
   }
 
-  // Detect edit mode from URL: task-form.html?id=t_12345
+  // Detect edit mode from URL: /tasks/create?id=t_12345
   const params = new URLSearchParams(window.location.search);
   editingTaskId = params.get('id');
 
@@ -38,7 +38,7 @@ function initForm() {
     const task = getTaskById(editingTaskId);
     if (!task) {
       showToast('Task not found', 'error');
-      setTimeout(() => { window.location.href = 'tasks.html'; }, 800);
+      setTimeout(() => { window.location.href = appUrl('tasks'); }, 800);
       return;
     }
 
@@ -323,7 +323,7 @@ function createTask() {
   saveTasks(tasks);
 
   showToast('Task created successfully! 🎉', 'success');
-  setTimeout(() => { window.location.href = 'tasks.html'; }, 600);
+  setTimeout(() => { window.location.href = appUrl('tasks'); }, 600);
 }
 
 
@@ -337,7 +337,7 @@ function updateTask() {
   const currentUser = getCurrentUser();
   if (index === -1 || !currentUser || tasks[index].userId !== currentUser.id) {
     showToast('Task not found or you do not have permission to edit it.', 'error');
-    setTimeout(() => { window.location.href = 'tasks.html'; }, 800);
+    setTimeout(() => { window.location.href = appUrl('tasks'); }, 800);
     return;
   }
 
@@ -354,7 +354,7 @@ function updateTask() {
   saveTasks(tasks);
 
   showToast('Task updated successfully! ✅', 'success');
-  setTimeout(() => { window.location.href = 'tasks.html'; }, 600);
+  setTimeout(() => { window.location.href = appUrl('tasks'); }, 600);
 }
 
 

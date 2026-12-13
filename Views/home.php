@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/TaskFlow/">
   <title>TaskFlow · Organize Your Tasks, Deadlines & Priorities</title>
   <meta name="description" content="TaskFlow is a web-based to-do list app to create, organize and prioritize tasks with deadlines, reminders, categories, filtering and sorting.">
-  <link rel="stylesheet" href="css/main.css">
-  <link rel="stylesheet" href="css/landing.css">
+  <link rel="stylesheet" href="public/css/main.css">
+  <link rel="stylesheet" href="public/css/landing.css">
 </head>
 <body class="landing">
 
   <!-- ===================== HEADER ===================== -->
   <header class="site-header" id="site-header">
     <div class="container header-inner">
-      <a href="index.html" class="brand" id="header-brand">
+      <a href="" class="brand" id="header-brand">
         <span class="brand-logo">
           <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
         </span>
@@ -25,8 +26,8 @@
         <a href="#how-it-works" class="site-nav-link">How it works</a>
         <a href="#priorities" class="site-nav-link">Priorities</a>
         <div class="site-nav-actions">
-          <a href="Pages/login.html" class="btn btn-ghost" id="header-login-btn">Log in</a>
-          <a href="Pages/register.html" class="btn btn-primary" id="header-signup-btn">Sign up free</a>
+          <a href="login" class="btn btn-ghost" id="header-login-btn">Log in</a>
+          <a href="register" class="btn btn-primary" id="header-signup-btn">Sign up free</a>
         </div>
       </nav>
 
@@ -59,11 +60,11 @@
           </p>
 
           <div class="hero-actions reveal">
-            <a href="Pages/register.html" class="btn btn-primary btn-lg" id="hero-get-started">
+            <a href="register" class="btn btn-primary btn-lg" id="hero-get-started">
               Get started free
               <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </a>
-            <a href="Pages/tasks.html" class="btn btn-secondary btn-lg" id="hero-guest-btn">
+            <a href="tasks" class="btn btn-secondary btn-lg" id="hero-guest-btn">
               Try without account
             </a>
           </div>
@@ -286,7 +287,7 @@
             Color-coded priorities and categories make your most important work stand out,
             so you can focus on the right task at the right time.
           </p>
-          <a href="Pages/register.html" class="btn btn-primary" id="showcase-btn">
+          <a href="register" class="btn btn-primary" id="showcase-btn">
             Start prioritizing
             <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
@@ -328,8 +329,8 @@
           <h2>Ready to get things done?</h2>
           <p>Join TaskFlow today and turn your to-do list into a done list.</p>
           <div class="hero-actions">
-            <a href="Pages/register.html" class="btn btn-lg cta-btn" id="cta-signup-btn">Create free account</a>
-            <a href="Pages/login.html" class="btn btn-lg cta-btn-outline" id="cta-login-btn">I already have an account</a>
+            <a href="register" class="btn btn-lg cta-btn" id="cta-signup-btn">Create free account</a>
+            <a href="login" class="btn btn-lg cta-btn-outline" id="cta-login-btn">I already have an account</a>
           </div>
         </div>
       </div>
@@ -340,7 +341,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <a href="index.html" class="brand">
+        <a href="" class="brand">
           <span class="brand-logo">
             <svg class="icon" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
           </span>
@@ -358,9 +359,9 @@
         </div>
         <div>
           <h4>Account</h4>
-          <a href="Pages/login.html">Log in</a>
-          <a href="Pages/register.html">Sign up</a>
-          <a href="Pages/tasks.html">Continue as guest</a>
+          <a href="login">Log in</a>
+          <a href="register">Sign up</a>
+          <a href="tasks">Continue as guest</a>
         </div>
       </div>
     </div>
@@ -369,7 +370,7 @@
     </div>
   </footer>
 
-  <script src="js/layout.js"></script>
-  <script src="js/landing.js"></script>
+  <script src="public/js/layout.js"></script>
+  <script src="public/js/landing.js"></script>
 </body>
 </html>

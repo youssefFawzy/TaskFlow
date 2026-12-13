@@ -20,20 +20,32 @@ function getTaskCategories() {
     throw new Error('Saved categories must be an array.');
   }
 
+  let repairedStoredIcon = false;
   const categories = parsed.map(category => {
     if (!category || typeof category !== 'object' ||
       typeof category.id !== 'string' || typeof category.name !== 'string' ||
       typeof category.icon !== 'string' || !/^#[0-9a-f]{6}$/i.test(category.color)) {
       throw new Error('Saved category data is invalid.');
     }
+    const defaultCategory = DEFAULT_TASK_CATEGORIES.find(item => item.id === category.id);
+    const icon = defaultCategory && /(?:\u00f0\u0178|\u00e2\u0153|\u00c3\u0192|\u00c3\u201a)/u.test(category.icon)
+      ? defaultCategory.icon
+      : category.icon;
+    if (icon !== category.icon) {
+      repairedStoredIcon = true;
+    }
     return {
       id: category.id,
       name: category.name,
-      icon: category.icon,
+      icon,
       color: category.color,
       isDefault: DEFAULT_TASK_CATEGORIES.some(item => item.id === category.id)
     };
   });
+
+  if (repairedStoredIcon) {
+    saveTaskCategories(categories);
+  }
 
   return categories;
 }

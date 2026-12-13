@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/TaskFlow/">
   <title>Calendar · TaskFlow</title>
-  <link rel="stylesheet" href="../css/main.css">
-  <link rel="stylesheet" href="../css/task-card.css">
-  <link rel="stylesheet" href="../css/calendar.css">
+  <link rel="stylesheet" href="public/css/main.css">
+  <link rel="stylesheet" href="public/css/task-card.css">
+  <link rel="stylesheet" href="public/css/calendar.css">
 </head>
 <body>
 
@@ -28,7 +29,7 @@
                 <option value="all">All Users (Admin View)</option>
               </select>
             </div>
-            <a class="btn btn-primary" href="task-form.html">Add task</a>
+            <a class="btn btn-primary" href="tasks/create">Add task</a>
           </div>
         </section>
 
@@ -53,7 +54,7 @@
                     <option value="11">December</option>
                   </select>
                   <select id="quick-year-select" class="select select-sm year-select-dropdown" aria-label="Select year">
-                    <!-- Populated dynamically via js/calendar.js -->
+                    <!-- Populated dynamically via /js/calendar.js -->
                   </select>
                 </div>
                 <p class="text-muted text-sm mt-1">Select a day or jump directly to any date.</p>
@@ -109,11 +110,11 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="../js/layout.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/category-data.js"></script>
-  <script src="../js/task-actions.js"></script>
-  <script src="../js/calendar.js"></script>
+  <script src="public/js/layout.js"></script>
+  <script src="public/js/auth.js"></script>
+  <script src="public/js/category-data.js"></script>
+  <script src="public/js/task-actions.js"></script>
+  <script src="public/js/calendar.js"></script>
   <script>
     initPage('calendar', 'Calendar', 'See your deadlines');
     initCalendarPage();
