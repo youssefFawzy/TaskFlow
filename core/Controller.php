@@ -6,6 +6,8 @@ abstract class Controller
 {
     protected function render(string $view, array $data = []): void
     {
+        $data['authUser'] = $data['authUser'] ?? Auth::currentUser();
+        $data['csrfToken'] = $data['csrfToken'] ?? Auth::csrfToken();
         extract($data, EXTR_SKIP);
         $viewFile = dirname(__DIR__) . '/Views/' . $view . '.php';
 

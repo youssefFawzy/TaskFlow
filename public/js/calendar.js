@@ -38,7 +38,7 @@ function initCalendarPage() {
 
   document.addEventListener('taskflow:tasks-changed', renderCalendarPage);
   window.addEventListener('storage', (e) => {
-    if (e.key === 'todo_tasks' || e.key === 'todo_users') {
+    if (e.key === 'todo_tasks') {
       renderCalendarPage();
     }
   });

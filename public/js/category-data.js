@@ -7,8 +7,9 @@ const DEFAULT_TASK_CATEGORIES = [
 ];
 
 const TASK_CATEGORIES_STORAGE_KEY = 'todo_categories';
+const TASK_CATEGORY_OVERRIDES_STORAGE_KEY = 'todo_category_overrides';
 
-function getTaskCategories() {
+function getAllTaskCategories() {
   const stored = localStorage.getItem(TASK_CATEGORIES_STORAGE_KEY);
   if (stored === null) {
     saveTaskCategories(DEFAULT_TASK_CATEGORIES);
@@ -34,13 +35,20 @@ function getTaskCategories() {
     if (icon !== category.icon) {
       repairedStoredIcon = true;
     }
-    return {
+    const normalizedCategory = {
       id: category.id,
       name: category.name,
       icon,
       color: category.color,
       isDefault: DEFAULT_TASK_CATEGORIES.some(item => item.id === category.id)
     };
+    if (typeof category.ownerId === 'string') {
+      normalizedCategory.ownerId = category.ownerId;
+    }
+    if (category.isGlobal === true) {
+      normalizedCategory.isGlobal = true;
+    }
+    return normalizedCategory;
   });
 
   if (repairedStoredIcon) {
@@ -48,6 +56,77 @@ function getTaskCategories() {
   }
 
   return categories;
+}
+
+function getTaskCategories() {
+  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+
+  const categories = getAllTaskCategories().filter(category =>
+    category.isDefault ||
+    category.isGlobal ||
+    !category.ownerId || // Older saved categories have no creator metadata.
+    Boolean(user && category.ownerId === user.id)
+  );
+
+  if (!user) {
+    return categories;
+  }
+
+  const storedOverrides = localStorage.getItem(TASK_CATEGORY_OVERRIDES_STORAGE_KEY);
+  if (storedOverrides === null) {
+    return categories;
+  }
+
+  const overridesByUser = JSON.parse(storedOverrides);
+  if (!overridesByUser || typeof overridesByUser !== 'object' || Array.isArray(overridesByUser)) {
+    throw new Error('Saved category overrides are invalid.');
+  }
+
+  const userOverrides = overridesByUser[user.id];
+  if (!userOverrides) {
+    return categories;
+  }
+  if (typeof userOverrides !== 'object' || Array.isArray(userOverrides)) {
+    throw new Error('Saved category overrides are invalid.');
+  }
+
+  return categories.map(category => {
+    const override = userOverrides[category.id];
+    if (!override) {
+      return category;
+    }
+    if (typeof override.name !== 'string' || typeof override.icon !== 'string' ||
+      !/^#[0-9a-f]{6}$/i.test(override.color)) {
+      throw new Error('Saved category override is invalid.');
+    }
+    return {
+      ...category,
+      name: override.name,
+      icon: override.icon,
+      color: override.color
+    };
+  });
+}
+
+function saveTaskCategoryOverride(userId, category) {
+  const storedOverrides = localStorage.getItem(TASK_CATEGORY_OVERRIDES_STORAGE_KEY);
+  const overridesByUser = storedOverrides === null ? {} : JSON.parse(storedOverrides);
+  if (!overridesByUser || typeof overridesByUser !== 'object' || Array.isArray(overridesByUser)) {
+    throw new Error('Saved category overrides are invalid.');
+  }
+
+  const userOverrides = overridesByUser[userId] || {};
+  if (typeof userOverrides !== 'object' || Array.isArray(userOverrides)) {
+    throw new Error('Saved category overrides are invalid.');
+  }
+
+  userOverrides[category.id] = {
+    name: category.name,
+    icon: category.icon,
+    color: category.color
+  };
+  overridesByUser[userId] = userOverrides;
+  localStorage.setItem(TASK_CATEGORY_OVERRIDES_STORAGE_KEY, JSON.stringify(overridesByUser));
 }
 
 function saveTaskCategories(categories) {

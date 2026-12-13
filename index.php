@@ -6,12 +6,15 @@ header('Content-Type: text/html; charset=UTF-8');
 
 $projectRoot = __DIR__;
 
+require_once $projectRoot . '/config/database.php';
+require_once $projectRoot . '/Models/BaseModel.php';
+require_once $projectRoot . '/Models/User.php';
+require_once $projectRoot . '/core/Auth.php';
+require_once $projectRoot . '/core/Validator.php';
 require_once $projectRoot . '/core/Controller.php';
 require_once $projectRoot . '/core/Router.php';
 
-foreach (glob($projectRoot . '/Models/*.php') as $modelFile) {
-    require_once $modelFile;
-}
+Auth::startSession();
 
 foreach (glob($projectRoot . '/Controllers/*.php') as $controllerFile) {
     require_once $controllerFile;
@@ -21,10 +24,15 @@ $router = new Router();
 $router->get('/', [HomeController::class, 'index']);
 $router->get('/login', [AuthController::class, 'login']);
 $router->get('/register', [AuthController::class, 'register']);
+$router->post('/login', [AuthController::class, 'authenticate']);
+$router->post('/register', [AuthController::class, 'createAccount']);
+$router->post('/guest', [AuthController::class, 'guest']);
+$router->post('/logout', [AuthController::class, 'logout']);
 $router->get('/tasks', [TaskController::class, 'index']);
 $router->get('/tasks/create', [TaskController::class, 'create']);
 $router->get('/categories', [CategoryController::class, 'index']);
 $router->get('/calendar', [CalendarController::class, 'index']);
 $router->get('/profile', [ProfileController::class, 'index']);
+$router->post('/profile', [ProfileController::class, 'update']);
 $router->get('/admin', [AdminController::class, 'index']);
 $router->dispatch();

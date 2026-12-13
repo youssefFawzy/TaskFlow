@@ -91,18 +91,27 @@ function addCategory(event) {
   }
 
   try {
-    const categories = getTaskCategories();
-    if (categories.some(category => category.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+    const user = getCurrentUser();
+    if (!user) {
+      showToast('Log in before creating a category.', 'warning');
+      return;
+    }
+
+    const visibleCategories = getTaskCategories();
+    if (visibleCategories.some(category => category.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
       nameInput.focus();
       showToast('A category with that name already exists.', 'warning');
       return;
     }
+    const categories = getAllTaskCategories();
     categories.push({
       id: `category_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       name,
       icon: categoryIcon,
       color: document.getElementById('category-color').value,
-      isDefault: false
+      isDefault: false,
+      ownerId: user.id,
+      isGlobal: user.role === 'admin'
     });
     saveTaskCategories(categories);
     event.target.reset();
@@ -158,23 +167,32 @@ function saveCategoryEdit(event) {
   }
 
   try {
-    const categories = getTaskCategories();
-    if (categories.some(category =>
+    const visibleCategories = getTaskCategories();
+    if (visibleCategories.some(category =>
       category.id !== id && category.name.toLocaleLowerCase() === name.toLocaleLowerCase()
     )) {
       showToast('A category with that name already exists.', 'warning');
       return;
     }
+    const categories = getAllTaskCategories();
     const category = categories.find(item => item.id === id);
-    if (!category) {
+    const user = getCurrentUser();
+    if (!category || !visibleCategories.some(item => item.id === id) || !user) {
       showToast('Category not found.', 'error');
       closeModal('edit-category-modal');
       return;
     }
-    category.name = name;
-    category.icon = categoryIcon;
-    category.color = document.getElementById('edit-category-color').value;
-    saveTaskCategories(categories);
+    const color = document.getElementById('edit-category-color').value;
+    const isSharedCategory = category.isDefault || category.isGlobal || !category.ownerId;
+
+    if (isSharedCategory && user.role !== 'admin') {
+      saveTaskCategoryOverride(user.id, { id, name, icon: categoryIcon, color });
+    } else {
+      category.name = name;
+      category.icon = categoryIcon;
+      category.color = color;
+      saveTaskCategories(categories);
+    }
     closeModal('edit-category-modal');
     renderCategories();
     showToast('Category updated.', 'success');
@@ -226,7 +244,7 @@ async function deleteCategory(id) {
       if (!confirmed) return;
     }
 
-    saveTaskCategories(getTaskCategories().filter(item => item.id !== id));
+    saveTaskCategories(getAllTaskCategories().filter(item => item.id !== id));
     renderCategories();
     showToast(`Category "${category.name}" deleted.`, 'success');
   } catch (err) {

@@ -36,17 +36,15 @@
         <p>Log in to access your tasks, priorities, and deadlines</p>
       </div>
 
-      <!-- Quick Demo Account Fillers -->
-      <div class="quick-demo-pill" id="fill-admin-btn" title="Click to fill administrator credentials">
-        <span>🔑 Admin Demo: <code>admin@taskflow.com</code></span>
-        <span class="badge badge-high">Click to Fill</span>
-      </div>
+      <p class="text-sm text-muted mb-4">🔑 Administrator access is assigned by the database administrator.</p>
 
       <!-- Error box -->
-      <div id="login-error" class="auth-alert auth-alert-error hidden" role="alert"></div>
+      <div id="login-error" class="auth-alert auth-alert-error<?= empty($error) ? ' hidden' : '' ?>" role="alert"><?= htmlspecialchars((string) ($error ?? ''), ENT_QUOTES, 'UTF-8') ?></div>
 
       <!-- Login Form -->
-      <form id="login-form" class="form" novalidate>
+      <form id="login-form" class="form" method="post" action="login">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="redirect" value="<?= htmlspecialchars((string) ($redirect ?? ''), ENT_QUOTES, 'UTF-8') ?>">
         <div class="form-group">
           <label class="label" for="login-email">Email Address <span class="required">*</span></label>
           <div class="input-wrapper">
@@ -56,7 +54,8 @@
               id="login-email" 
               name="email" 
               class="input" 
-              placeholder="name@example.com" 
+              placeholder="name@example.com"
+              value="<?= htmlspecialchars((string) ($email ?? ''), ENT_QUOTES, 'UTF-8') ?>"
               autocomplete="email" 
               required
             >
@@ -91,8 +90,8 @@
 
         <div class="flex items-center justify-between mt-1">
           <label class="checkbox">
-            <input type="checkbox" id="remember-me" name="remember">
-            <span>Remember me</span>
+            <input type="checkbox" id="remember-me" name="remember"<?= !empty($rememberedEmail) ? ' checked' : '' ?>>
+            <span>Remember email</span>
           </label>
         </div>
 
@@ -105,17 +104,22 @@
       <div class="auth-divider">or</div>
 
       <!-- Guest Continue -->
-      <a href="tasks" class="btn btn-secondary btn-block" id="continue-guest-btn">
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-        <span>Continue as guest</span>
-      </a>
+      <form method="post" action="guest">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="redirect" value="<?= htmlspecialchars((string) ($redirect ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+        <button type="submit" class="btn btn-secondary btn-block" id="continue-guest-btn">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          <span>Continue as guest</span>
+        </button>
+      </form>
 
       <div class="auth-footer">
-        <p>Don't have an account? <a href="register" id="link-to-register">Sign up free</a></p>
+        <p>Don't have an account? <a href="register<?= !empty($redirect) ? '?redirect=' . rawurlencode($redirect) : '' ?>" id="link-to-register">Sign up free</a></p>
       </div>
     </div>
   </main>
 
+  <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
   <script src="public/js/layout.js"></script>
   <script src="public/js/auth.js"></script>
 </body>

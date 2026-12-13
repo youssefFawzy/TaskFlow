@@ -161,6 +161,7 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
+  <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
   <script src="public/js/layout.js"></script>
   <script src="public/js/auth.js"></script>
   <script src="public/js/category-data.js"></script>

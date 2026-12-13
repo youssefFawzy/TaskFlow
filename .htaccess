@@ -2,7 +2,13 @@ Options -Indexes
 RewriteEngine On
 RewriteBase /TaskFlow/
 
-RewriteRule ^(?:Controllers|Models|Views|core|config)(?:/|$) - [F,NC,L]
+RewriteRule (?:^|/)\.git(?:/|$) - [F,NC,L]
+RewriteRule (?:^|/)\.env(?:\.[^/]+)?$ - [F,NC,L]
+RewriteRule ^(?:Controllers|Models|Views|core|config|Database)(?:/|$) - [F,NC,L]
+RewriteRule (?:^|/)(?:config|database|secrets|settings)[^/]*\.(?:php|inc|ini|json|ya?ml)$ - [F,NC,L]
+RewriteRule (?:^|/)[^/]+\.(?:ini|log|sql|bak|backup|old|swp)$ - [F,NC,L]
+RewriteRule (?:^|/)(?:composer\.(?:json|lock)|phpunit\.xml(?:\.dist)?)$ - [F,NC,L]
+RewriteRule (?:^|/)\.ht(?:access|passwd)$ - [F,NC,L]
 
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

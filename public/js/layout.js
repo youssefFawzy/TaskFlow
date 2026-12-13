@@ -61,23 +61,8 @@ const ADMIN_LINKS = [
 
 /** Checks if active user has administrator privileges */
 function isCurrentUserAdmin() {
-  if (typeof isAdmin === 'function') {
-    return isAdmin();
-  }
-  try {
-    const sessionRaw = localStorage.getItem('todo_session');
-    if (!sessionRaw) return false;
-    const session = JSON.parse(sessionRaw);
-    if (!session || !session.userId || session.isGuest || session.userId === 'guest') return false;
-
-    const usersRaw = localStorage.getItem('todo_users');
-    if (!usersRaw) return false;
-    const users = JSON.parse(usersRaw);
-    const user = users.find(u => u.id === session.userId);
-    return Boolean(user && user.role === 'admin');
-  } catch (e) {
-    return false;
-  }
+  const user = window.TASKFLOW_AUTH;
+  return Boolean(user && user.role === 'admin');
 }
 
 
@@ -102,7 +87,7 @@ function renderSidebar(activePage) {
   }
 
   sidebar.innerHTML = `
-    <a href="" class="brand" id="sidebar-brand">
+    <a href="tasks" class="brand" id="sidebar-brand">
       <span class="brand-logo">${icon('logo')}</span>
       <span>Task<span class="text-gradient">Flow</span></span>
     </a>
@@ -158,9 +143,12 @@ function closeSidebar() {
 function renderTopbar(title, subtitle = '') {
   const topbar = document.getElementById('topbar');
   if (!topbar) return;
+  const hasSidebar = Boolean(document.getElementById('sidebar'));
 
   topbar.innerHTML = `
-    <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Open menu">${icon('menu')}</button>
+    ${hasSidebar
+      ? `<button class="btn-icon menu-toggle" id="menu-toggle" type="button" aria-label="Open menu">${icon('menu')}</button>`
+      : '<span class="text-muted text-sm">Menu</span>'}
 
     <div>
       <h1 class="topbar-title">${escapeHTML(title)}</h1>
@@ -176,7 +164,10 @@ function renderTopbar(title, subtitle = '') {
       <a href="tasks/create" class="btn btn-primary btn-sm" id="topbar-add-task">${icon('plus')} New Task</a>
     </div>`;
 
-  document.getElementById('menu-toggle').addEventListener('click', openSidebar);
+  const menuToggle = document.getElementById('menu-toggle');
+  if (menuToggle && hasSidebar) {
+    menuToggle.addEventListener('click', openSidebar);
+  }
   document.getElementById('notif-bell').addEventListener('click', () => {
     window.location.href = appUrl('calendar');
   });
@@ -383,11 +374,8 @@ function updateRemindersBadge() {
     const tasks = JSON.parse(raw);
     if (!Array.isArray(tasks)) return;
 
-    let userId = 'guest';
-    try {
-      const session = JSON.parse(localStorage.getItem('todo_session') || '{}');
-      if (session.userId) userId = session.userId;
-    } catch (e) {}
+    const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+    const userId = user ? user.id : 'guest';
 
     const now = new Date();
     // Count user tasks that are pending and due today or within 24 hours (or overdue)

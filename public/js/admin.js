@@ -791,13 +791,8 @@ async function handleDeleteUser(userId, userName) {
 
   if (!confirmed) return;
 
-  // Filter out user from todo_users
   const remainingUsers = users.filter(u => u.id !== userId);
-  if (typeof saveUsers === 'function') {
-    saveUsers(remainingUsers);
-  } else {
-    localStorage.setItem('todo_users', JSON.stringify(remainingUsers));
-  }
+  saveUsers(remainingUsers);
 
   // Cascade delete all tasks belonging to this user
   try {
@@ -1023,149 +1018,22 @@ function initDashboardEvents() {
   // Handle Create User Form submission (#create-user-form)
   const createUserForm = document.getElementById('create-user-form');
   if (createUserForm) {
-    createUserForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = (document.getElementById('new-user-name')?.value || '').trim();
-      const email = (document.getElementById('new-user-email')?.value || '').trim().toLowerCase();
-      const password = document.getElementById('new-user-password')?.value || '';
-      const role = document.getElementById('new-user-role')?.value || 'user';
-
-      if (!name || name.length < 2) {
-        if (typeof showToast === 'function') showToast('Please enter full name (at least 2 characters).', 'warning');
-        return;
-      }
-
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        if (typeof showToast === 'function') showToast('Please enter a valid email address.', 'warning');
-        return;
-      }
-
-      if (!password || password.length < 6) {
-        if (typeof showToast === 'function') showToast('Password must be at least 6 characters.', 'warning');
-        return;
-      }
-
-      const users = typeof getUsers === 'function' ? getUsers(false) : [];
-      if (users.some(u => (u.email || '').toLowerCase() === email)) {
-        if (typeof showToast === 'function') showToast('An account with this email address already exists.', 'error');
-        return;
-      }
-
-      const newUser = {
-        id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-        name: name,
-        email: email,
-        password: password,
-        role: role === 'admin' ? 'admin' : 'user',
-        createdAt: new Date().toISOString(),
-        lastLogin: null
-      };
-
-      users.push(newUser);
-      if (typeof saveUsers === 'function') {
-        saveUsers(users);
-      } else {
-        localStorage.setItem('todo_users', JSON.stringify(users));
-      }
-
-      if (typeof closeModal === 'function') {
-        closeModal('create-user-modal');
-      }
-      createUserForm.reset();
-
+    createUserForm.addEventListener('submit', (event) => {
+      event.preventDefault();
       if (typeof showToast === 'function') {
-        showToast(`User "${name}" created successfully as ${newUser.role === 'admin' ? 'Admin' : 'Member'}.`, 'success');
+        showToast('Account administration is not connected to the database yet.', 'warning');
       }
-
-      renderDashboardStats();
-      renderAdminCharts();
-      renderUsersTable(searchInput ? searchInput.value : '');
     });
   }
 
   // Handle Edit User Form submission (#edit-user-form)
   const editUserForm = document.getElementById('edit-user-form');
   if (editUserForm) {
-    editUserForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const userId = document.getElementById('edit-user-id')?.value;
-      const name = (document.getElementById('edit-user-name')?.value || '').trim();
-      const email = (document.getElementById('edit-user-email')?.value || '').trim().toLowerCase();
-      const role = document.getElementById('edit-user-role')?.value || 'user';
-      const password = document.getElementById('edit-user-password')?.value || '';
-
-      if (!userId) return;
-
-      if (!name || name.length < 2) {
-        if (typeof showToast === 'function') showToast('Please enter full name (at least 2 characters).', 'warning');
-        return;
-      }
-
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        if (typeof showToast === 'function') showToast('Please enter a valid email address.', 'warning');
-        return;
-      }
-
-      const users = typeof getUsers === 'function' ? getUsers(false) : [];
-      const userIdx = users.findIndex(u => u.id === userId);
-      if (userIdx === -1) {
-        if (typeof showToast === 'function') showToast('User account not found.', 'error');
-        if (typeof closeModal === 'function') closeModal('edit-user-modal');
-        return;
-      }
-
-      // Check email uniqueness among other accounts
-      if (users.some(u => u.id !== userId && (u.email || '').toLowerCase() === email)) {
-        if (typeof showToast === 'function') showToast('Another user is already using this email address.', 'error');
-        return;
-      }
-
-      // Safeguard: Do not demote last admin
-      const adminCount = users.filter(u => u.role === 'admin').length;
-      if (users[userIdx].role === 'admin' && role !== 'admin' && adminCount <= 1) {
-        if (typeof showToast === 'function') {
-          showToast('Cannot change role: At least one administrator account must remain active.', 'warning');
-        }
-        return;
-      }
-
-      users[userIdx].name = name;
-      users[userIdx].email = email;
-      users[userIdx].role = role;
-
-      if (password && password.trim().length > 0) {
-        if (password.length < 6) {
-          if (typeof showToast === 'function') showToast('Password must be at least 6 characters if resetting.', 'warning');
-          return;
-        }
-        users[userIdx].password = password;
-      }
-
-      if (typeof saveUsers === 'function') {
-        saveUsers(users);
-      } else {
-        localStorage.setItem('todo_users', JSON.stringify(users));
-      }
-
-      // If the currently logged in admin modified their own account, update session and UI
-      const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-      if (currentUser && currentUser.id === userId) {
-        if (typeof syncSidebarUser === 'function') {
-          syncSidebarUser();
-        }
-      }
-
-      if (typeof closeModal === 'function') {
-        closeModal('edit-user-modal');
-      }
-
+    editUserForm.addEventListener('submit', (event) => {
+      event.preventDefault();
       if (typeof showToast === 'function') {
-        showToast('User account updated successfully.', 'success');
+        showToast('Account administration is not connected to the database yet.', 'warning');
       }
-
-      renderDashboardStats();
-      renderAdminCharts();
-      renderUsersTable(searchInput ? searchInput.value : '');
     });
   }
 
@@ -1185,7 +1053,7 @@ function initDashboardEvents() {
 
   // Listen for storage changes across other tabs
   window.addEventListener('storage', (e) => {
-    if (e.key === 'todo_tasks' || e.key === 'todo_users') {
+    if (e.key === 'todo_tasks') {
       renderDashboardStats();
       renderAdminCharts();
       renderUsersTable(searchInput ? searchInput.value : '');
