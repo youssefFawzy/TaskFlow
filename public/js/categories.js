@@ -1,119 +1,53 @@
 function initCategoriesPage() {
-  if (!requireLogin(true)) return;
-
+  document.getElementById('category-icon').value = '✨';
   document.getElementById('add-category-form').addEventListener('submit', addCategory);
   document.getElementById('edit-category-form').addEventListener('submit', saveCategoryEdit);
   document.getElementById('categories-grid').addEventListener('click', handleCategoryAction);
-
   renderCategories();
 }
 
-function readCategoryPageTasks() {
-  const stored = localStorage.getItem('todo_tasks');
-  if (stored === null) return [];
-  const tasks = JSON.parse(stored);
-  if (!Array.isArray(tasks) || tasks.some(task => !task || typeof task !== 'object' || Array.isArray(task))) {
-    throw new Error('Saved task data is invalid.');
-  }
-  return tasks;
+function getVisibleCategories() {
+  return Array.isArray(window.TASKFLOW_CATEGORIES) ? window.TASKFLOW_CATEGORIES : [];
 }
 
 function renderCategories() {
   const categoriesGrid = document.getElementById('categories-grid');
-  try {
-    const categories = getTaskCategories();
-    const user = getCurrentUser();
-    const tasks = user ? readCategoryPageTasks().filter(task => task.userId === user.id) : [];
-    const userIsAdmin = typeof isAdmin === 'function' ? isAdmin() : false;
-    document.getElementById('category-count').textContent =
-      `${categories.length} ${categories.length === 1 ? 'category' : 'categories'}`;
-    categoriesGrid.innerHTML = categories.map(category => {
-      const categoryTasks = tasks.filter(task => task.category === category.id);
-      const completed = categoryTasks.filter(task => task.status === 'completed').length;
-      const progress = categoryTasks.length ? Math.round(completed / categoryTasks.length * 100) : 0;
-      const href = `tasks?category=${encodeURIComponent(category.id)}`;
-      const canDelete = !category.isDefault || userIsAdmin;
-      const deleteTooltip = category.isDefault
-        ? (userIsAdmin ? 'Delete default category (Admin)' : 'Only administrators can delete default categories')
-        : 'Delete category';
+  const categories = getVisibleCategories();
+  const admin = typeof isAdmin === 'function' && isAdmin();
 
-      return `
-        <article class="card category-card" style="--category-color:${category.color}">
-          <a class="category-card-link" href="${escapeHTML(href)}" aria-label="View ${escapeHTML(category.name)} tasks">
-            <div class="category-card-top">
-              <span class="category-icon" aria-hidden="true">${escapeHTML(category.icon)}</span>
-              ${category.isDefault ? '<span class="badge badge-primary no-dot">Default</span>' : ''}
-            </div>
-            <h3 class="category-card-title">${escapeHTML(category.name)}</h3>
-            <p class="category-task-count">${categoryTasks.length} ${categoryTasks.length === 1 ? 'task' : 'tasks'}</p>
-            <div class="category-progress-label">
-              <span>Completion</span><strong>${progress}%</strong>
-            </div>
-            <div class="category-progress-track" role="progressbar" aria-label="${escapeHTML(category.name)} completion"
-                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
-              <span class="category-progress-fill" style="width:${progress}%"></span>
-            </div>
-          </a>
-          <div class="category-card-actions">
-            <button class="btn btn-ghost btn-sm" type="button" data-edit-category="${escapeHTML(category.id)}">
-              ${icon('edit')} Rename
-            </button>
-            <button class="btn btn-ghost btn-sm category-delete" type="button"
-                    data-delete-category="${escapeHTML(category.id)}"
-                    ${canDelete ? '' : 'disabled'}
-                    title="${escapeHTML(deleteTooltip)}">
-              ${icon('trash')} Delete
-            </button>
+  document.getElementById('category-count').textContent =
+    `${categories.length} ${categories.length === 1 ? 'category' : 'categories'}`;
+  categoriesGrid.innerHTML = categories.map((category) => {
+    const total = Number(category.task_count || 0);
+    const completed = Number(category.completed_count || 0);
+    const progress = total ? Math.round(completed / total * 100) : 0;
+    const id = escapeHTML(category.id);
+    const color = /^#[0-9a-f]{6}$/i.test(String(category.color || '')) ? category.color : '#8b78ff';
+    const owner = admin
+      ? `<p class="category-owner">Created by ${escapeHTML(category.owner_name || category.owner_email || 'User')}</p>`
+      : '';
+
+    return `
+      <article class="card category-card" style="--category-color:${color}">
+        <a class="category-card-link" href="tasks?category=${encodeURIComponent(category.id)}" aria-label="View ${escapeHTML(category.name)} tasks">
+          <div class="category-card-top">
+            <span class="category-icon" aria-hidden="true">${escapeHTML(category.icon || '✨')}</span>
+            ${category.is_default ? '<span class="badge badge-primary no-dot">Default</span>' : ''}
           </div>
-        </article>`;
-    }).join('');
-  } catch (err) {
-    console.error('Unable to load categories:', err);
-    categoriesGrid.innerHTML = `
-      <div class="card category-error" role="alert">
-        <h3>Categories could not be loaded</h3>
-        <p class="text-muted mt-2">Check browser storage and reload this page.</p>
-      </div>`;
-    showToast('Categories could not be loaded. Check browser storage and try again.', 'error');
-  }
-}
-
-function addCategory(event) {
-  event.preventDefault();
-  const nameInput = document.getElementById('category-name');
-  const iconInput = document.getElementById('category-icon');
-  const name = nameInput.value.trim();
-  const categoryIcon = iconInput.value.trim() || '✨';
-  if (!name) {
-    nameInput.focus();
-    showToast('Enter a name for the category.', 'warning');
-    return;
-  }
-
-  try {
-    const categories = getTaskCategories();
-    if (categories.some(category => category.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
-      nameInput.focus();
-      showToast('A category with that name already exists.', 'warning');
-      return;
-    }
-    categories.push({
-      id: `category_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      name,
-      icon: categoryIcon,
-      color: document.getElementById('category-color').value,
-      isDefault: false
-    });
-    saveTaskCategories(categories);
-    event.target.reset();
-    document.getElementById('category-icon').value = '✨';
-    document.getElementById('category-color').value = '#8b78ff';
-    renderCategories();
-    showToast('Category created.', 'success');
-  } catch (err) {
-    console.error('Unable to save category:', err);
-    showToast('Category could not be saved. Check browser storage and try again.', 'error');
-  }
+          <h3 class="category-card-title">${escapeHTML(category.name)}</h3>
+          ${owner}
+          <p class="category-task-count">${total} ${total === 1 ? 'task' : 'tasks'}</p>
+          <div class="category-progress-label"><span>Completion</span><strong>${progress}%</strong></div>
+          <div class="category-progress-track" role="progressbar" aria-label="${escapeHTML(category.name)} completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
+            <span class="category-progress-fill" style="width:${progress}%"></span>
+          </div>
+        </a>
+        <div class="category-card-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-edit-category="${id}">${icon('edit')} Rename</button>
+          <button class="btn btn-ghost btn-sm category-delete" type="button" data-delete-category="${id}">${icon('trash')} Delete</button>
+        </div>
+      </article>`;
+  }).join('');
 }
 
 function handleCategoryAction(event) {
@@ -122,115 +56,102 @@ function handleCategoryAction(event) {
     openCategoryEditor(editButton.dataset.editCategory);
     return;
   }
+
   const deleteButton = event.target.closest('[data-delete-category]');
-  if (deleteButton && !deleteButton.disabled) {
-    deleteCategory(deleteButton.dataset.deleteCategory);
-  }
+  if (deleteButton) deleteCategory(deleteButton.dataset.deleteCategory);
 }
 
 function openCategoryEditor(id) {
-  try {
-    const category = findTaskCategory(id);
-    if (!category) {
-      showToast('Category not found.', 'error');
-      return;
-    }
-    document.getElementById('edit-category-id').value = category.id;
-    document.getElementById('edit-category-name').value = category.name;
-    document.getElementById('edit-category-icon').value = category.icon;
-    document.getElementById('edit-category-color').value = category.color;
-    openModal('edit-category-modal');
-  } catch (err) {
-    console.error('Unable to edit category:', err);
-    showToast('Category could not be opened for editing.', 'error');
-  }
-}
-
-function saveCategoryEdit(event) {
-  event.preventDefault();
-  const id = document.getElementById('edit-category-id').value;
-  const name = document.getElementById('edit-category-name').value.trim();
-  const categoryIcon = document.getElementById('edit-category-icon').value.trim() || '✨';
-  if (!name) {
-    document.getElementById('edit-category-name').focus();
-    showToast('Enter a name for the category.', 'warning');
+  const category = getVisibleCategories().find((item) => String(item.id) === String(id));
+  if (!category) {
+    showToast('Category not found.', 'error');
     return;
   }
 
+  document.getElementById('edit-category-id').value = category.id;
+  document.getElementById('edit-category-name').value = category.name;
+  document.getElementById('edit-category-icon').value = category.icon || '✨';
+  document.getElementById('edit-category-color').value = category.color || '#8b78ff';
+  openModal('edit-category-modal');
+}
+
+async function addCategory(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
   try {
-    const categories = getTaskCategories();
-    if (categories.some(category =>
-      category.id !== id && category.name.toLocaleLowerCase() === name.toLocaleLowerCase()
-    )) {
-      showToast('A category with that name already exists.', 'warning');
-      return;
-    }
-    const category = categories.find(item => item.id === id);
-    if (!category) {
-      showToast('Category not found.', 'error');
-      closeModal('edit-category-modal');
-      return;
-    }
-    category.name = name;
-    category.icon = categoryIcon;
-    category.color = document.getElementById('edit-category-color').value;
-    saveTaskCategories(categories);
+    await sendCategoryRequest('categories/create', {
+      name: String(data.get('name') || '').trim(),
+      icon: String(data.get('icon') || '').trim(),
+      color: String(data.get('color') || '')
+    });
+    form.reset();
+    document.getElementById('category-icon').value = '✨';
+    document.getElementById('category-color').value = '#8b78ff';
+    showToast('Category created.', 'success');
+    window.location.reload();
+  } catch (error) {
+    showToast(error.message, 'warning');
+  }
+}
+
+async function saveCategoryEdit(event) {
+  event.preventDefault();
+  const id = document.getElementById('edit-category-id').value;
+  const name = document.getElementById('edit-category-name').value.trim();
+  const iconValue = document.getElementById('edit-category-icon').value.trim();
+  const color = document.getElementById('edit-category-color').value;
+
+  try {
+    await sendCategoryRequest('categories/update', { id, name, icon: iconValue, color });
     closeModal('edit-category-modal');
-    renderCategories();
     showToast('Category updated.', 'success');
-  } catch (err) {
-    console.error('Unable to save category changes:', err);
-    showToast('Category changes could not be saved. Check browser storage and try again.', 'error');
+    window.location.reload();
+  } catch (error) {
+    showToast(error.message, 'warning');
   }
 }
 
 async function deleteCategory(id) {
+  const category = getVisibleCategories().find((item) => String(item.id) === String(id));
+  if (!category) return;
+
+  const taskCount = Number(category.task_count || 0);
+  const detail = taskCount
+    ? `This category has ${taskCount} task${taskCount === 1 ? '' : 's'}. Those tasks will become uncategorized.`
+    : 'This category will be permanently removed.';
+  if (!await confirmDialog(`Delete “${category.name}”?`, detail, true)) return;
+
   try {
-    const category = findTaskCategory(id);
-    if (!category) return;
-
-    const userIsAdmin = typeof isAdmin === 'function' ? isAdmin() : false;
-    if (category.isDefault && !userIsAdmin) {
-      showToast('Only administrators can delete default categories.', 'warning');
-      return;
-    }
-
-    const tasks = readCategoryPageTasks();
-    const tasksInCategory = tasks.filter(task => task.category === id);
-
-    if (tasksInCategory.length > 0) {
-      if (!userIsAdmin) {
-        showToast('Move or reassign this category’s tasks before deleting it.', 'warning');
-        return;
-      }
-
-      const confirmed = await confirmDialog(
-        'Delete category with active tasks?',
-        `"${category.name}" is assigned to ${tasksInCategory.length} task${tasksInCategory.length === 1 ? '' : 's'}. Deleting it will reassign these tasks.`,
-        true
-      );
-      if (!confirmed) return;
-
-      const remainingCats = getTaskCategories().filter(item => item.id !== id);
-      const fallbackCat = remainingCats.length > 0 ? remainingCats[0].id : '';
-      const updatedTasks = tasks.map(task => task.category === id ? { ...task, category: fallbackCat } : task);
-      localStorage.setItem('todo_tasks', JSON.stringify(updatedTasks));
-    } else {
-      const confirmed = await confirmDialog(
-        'Delete this category?',
-        category.isDefault
-          ? `"${category.name}" is a default category. Deleting it will permanently remove it for all users.`
-          : `"${category.name}" will be permanently removed.`,
-        true
-      );
-      if (!confirmed) return;
-    }
-
-    saveTaskCategories(getTaskCategories().filter(item => item.id !== id));
-    renderCategories();
-    showToast(`Category "${category.name}" deleted.`, 'success');
-  } catch (err) {
-    console.error('Unable to delete category:', err);
-    showToast('Category could not be deleted. Check browser storage and try again.', 'error');
+    await sendCategoryRequest('categories/delete', { id });
+    showToast('Category deleted.', 'success');
+    window.location.reload();
+  } catch (error) {
+    showToast(error.message, 'error');
   }
+}
+
+async function sendCategoryRequest(path, values) {
+  const body = new URLSearchParams({
+    ...values,
+    _csrf: window.TASKFLOW_CSRF_TOKEN || ''
+  });
+  const response = await fetch(appUrl(path), {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+    },
+    body
+  });
+
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error('The server returned an unreadable response. Refresh the page and try again.');
+  }
+  if (!response.ok) throw new Error(result.error || 'The category could not be saved.');
+  return result;
 }

@@ -1,277 +1,63 @@
-/* =========================================================================
-   1. STORAGE HELPERS
-   ========================================================================= */
-
-/** Returns the full array of tasks from localStorage. */
-function getAllTasks() {
-  try {
-    return JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-  } catch (e) {
-    return [];
-  }
+function escapeTaskHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[character]);
 }
 
-/** Saves the full array of tasks back to localStorage. */
-function saveTasks(tasks) {
-  localStorage.setItem('todo_tasks', JSON.stringify(tasks));
-}
-
-/** Finds a single task by its id. Returns the task object or null. */
-function getTaskById(id) {
-  const task = getAllTasks().find(item => item.id === id);
-  return isTaskOwnedByCurrentUser(task) ? task : null;
-}
-
-function isTaskOwnedByCurrentUser(task) {
-  if (!task || typeof getCurrentUser !== 'function') return false;
-  const user = getCurrentUser();
-  return Boolean(user && (user.role === 'admin' || task.userId === user.id));
-}
-
-
-/* =========================================================================
-   2. CATEGORY HELPERS
-   ========================================================================= */
-
-/** Maps category keys to display labels and CSS color variables. */
-const CATEGORY_MAP = {
-  work: { label: 'Work', color: 'var(--cat-work)' },
-  personal: { label: 'Personal', color: 'var(--cat-personal)' },
-  school: { label: 'School', color: 'var(--cat-school)' },
-  health: { label: 'Health', color: 'var(--success)' },
-  other: { label: 'Other', color: 'var(--info)' }
-};
-
-/** Returns the display label for a category key. */
-function getCategoryLabel(key) {
-  if (typeof findTaskCategory === 'function') {
-    try {
-      const category = findTaskCategory(key);
-      if (category) {
-        return category.isDefault ? category.name : `${category.icon} ${category.name}`;
-      }
-    } catch (err) {
-      console.error('Error reading task categories:', err);
-    }
-  }
-  return CATEGORY_MAP[key] ? CATEGORY_MAP[key].label : (key || 'Other');
-}
-
-/** Returns the CSS color variable for a category key. */
-function getCategoryColor(key) {
-  if (typeof findTaskCategory === 'function') {
-    try {
-      const category = findTaskCategory(key);
-      const defaultCategory = typeof DEFAULT_TASK_CATEGORIES === 'undefined'
-        ? null
-        : DEFAULT_TASK_CATEGORIES.find(item => item.id === key);
-      if (category && (!category.isDefault || category.color !== defaultCategory?.color)) {
-        return category.color;
-      }
-    } catch (err) {
-      console.error('Error reading task categories:', err);
-    }
-  }
-  return CATEGORY_MAP[key] ? CATEGORY_MAP[key].color : 'var(--info)';
-}
-
-
-/* =========================================================================
-   3. PRIORITY HELPERS
-   ========================================================================= */
-
-/**
- * Returns a numeric value for sorting by priority.
- * @param {string} p - 'low', 'medium', or 'high'
- * @returns {number} 1, 2, or 3
- */
-function getPriorityValue(p) {
-  const map = { low: 1, medium: 2, high: 3 };
-  return map[p] || 0;
-}
-
-/** Returns the CSS badge class for a given priority. */
-function getPriorityBadgeClass(p) {
-  const map = { low: 'badge-low', medium: 'badge-medium', high: 'badge-high' };
-  return map[p] || 'badge-info';
-}
-
-
-/* =========================================================================
-   4. DEADLINE HELPERS
-   ========================================================================= */
-
-/** Returns true if the task's deadline has passed and it is still pending. */
 function isOverdue(task) {
   if (!task.deadline || task.status === 'completed') return false;
-  return new Date(task.deadline) < new Date();
+  const deadline = new Date(String(task.deadline).replace(' ', 'T'));
+  return !Number.isNaN(deadline.getTime()) && deadline < new Date();
 }
 
+function taskDeadlineLabel(value) {
+  if (!value) return '';
+  const date = new Date(String(value).replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+}
 
-/* =========================================================================
-   5. CREATE TASK CARD   (returns HTML string)
-      Used by:  task-form.js (live preview)  ·  Member 4 (/tasks list)
-   ========================================================================= */
-
-/**
- * Builds the full HTML for a single task card.
- * @param {Object} task - The task object from localStorage.
- * @returns {string} HTML string for the card.
- */
 function createTaskCard(task) {
+  const id = Number(task.id);
   const isCompleted = task.status === 'completed';
   const overdue = isOverdue(task);
-  const catLabel = getCategoryLabel(task.category);
-  const catColor = getCategoryColor(task.category);
-  const badgeClass = getPriorityBadgeClass(task.priority);
-  const priority = task.priority ? task.priority.charAt(0).toUpperCase() + task.priority.slice(1) : 'Low';
-
-  // Deadline display
-  let deadlineHTML = '';
-  if (task.deadline) {
-    const deadlineText = formatDate(task.deadline);
-    deadlineHTML = `
-      <span class="task-card-deadline ${overdue ? 'overdue' : ''}">
-        ${icon('clock')}
-        ${overdue ? 'Overdue · ' : ''}${escapeHTML(deadlineText)}
-      </span>`;
-  }
+  const priority = ['low', 'medium', 'high'].includes(task.priority) ? task.priority : 'medium';
+  const category = task.category_name
+    ? `${task.category_icon ? `${task.category_icon} ` : ''}${task.category_name}`
+    : 'Uncategorized';
+  const categoryColor = /^#[0-9a-f]{6}$/i.test(String(task.category_color || ''))
+    ? task.category_color
+    : 'var(--primary)';
+  const deadline = taskDeadlineLabel(task.deadline);
+  const csrf = escapeTaskHTML(window.TASKFLOW_CSRF_TOKEN || '');
+  const statusLabel = task.status === 'in_progress' ? 'In progress' : (isCompleted ? 'Completed' : 'Pending');
 
   return `
-    <div class="task-card ${isCompleted ? 'completed' : ''}"
-         id="card-${task.id}"
-         data-id="${task.id}"
-         data-priority="${task.priority || 'low'}"
-         data-category="${task.category || 'other'}"
-         data-status="${task.status || 'pending'}">
-
+    <article class="task-card ${isCompleted ? 'completed' : ''}" id="card-${id}"
+             data-id="${id}" data-priority="${priority}" data-category="${escapeTaskHTML(task.category_id ?? '')}"
+             data-status="${escapeTaskHTML(task.status)}">
       <div class="task-card-header">
-        <button class="task-card-checkbox"
-                id="check-${task.id}"
-                onclick="toggleTaskComplete('${task.id}')"
-                aria-label="${isCompleted ? 'Mark as pending' : 'Mark as complete'}">
-          ${icon('check')}
-        </button>
-
-        <div class="task-card-title-area">
-          <p class="task-card-title">${escapeHTML(task.title || 'Untitled Task')}</p>
-        </div>
-
+        <form action="tasks/toggle" method="post" class="task-toggle-form">
+          <input type="hidden" name="_csrf" value="${csrf}">
+          <input type="hidden" name="id" value="${id}">
+          <button class="task-card-checkbox" type="submit" aria-label="${isCompleted ? 'Mark as pending' : 'Mark as complete'}">${icon('check')}</button>
+        </form>
+        <div class="task-card-title-area"><p class="task-card-title">${escapeTaskHTML(task.title || 'Untitled task')}</p></div>
         <div class="task-card-actions">
-          <a href="tasks/create?id=${task.id}" class="btn-icon btn-edit" aria-label="Edit task">
-            ${icon('edit')}
-          </a>
-          <button class="btn-icon btn-delete"
-                  onclick="confirmDelete('${task.id}')"
-                  aria-label="Delete task">
-            ${icon('trash')}
-          </button>
+          <a href="tasks/edit?id=${id}" class="btn-icon btn-edit" aria-label="Edit task">${icon('edit')}</a>
+          <form action="tasks/delete" method="post" onsubmit="return confirm('Delete this task permanently?')">
+            <input type="hidden" name="_csrf" value="${csrf}">
+            <input type="hidden" name="id" value="${id}">
+            <button class="btn-icon btn-delete" type="submit" aria-label="Delete task">${icon('trash')}</button>
+          </form>
         </div>
       </div>
-
-      ${task.description ? `<p class="task-card-description">${escapeHTML(task.description)}</p>` : ''}
-
+      ${task.description ? `<p class="task-card-description">${escapeTaskHTML(task.description)}</p>` : ''}
       <div class="task-card-meta">
-        <span class="badge ${badgeClass}">${escapeHTML(priority)}</span>
-        <span class="tag" style="--tag-color: ${catColor}">${escapeHTML(catLabel)}</span>
-        ${deadlineHTML}
-        ${typeof isAdmin === 'function' && isAdmin() && task.userId ? (() => {
-          const allUsers = typeof getUsers === 'function' ? getUsers(false) : [];
-          const owner = allUsers.find(u => u.id === task.userId);
-          const ownerName = owner ? (owner.name || owner.email) : 'User';
-          return `<span class="task-user-badge" title="Task owner: ${escapeHTML(ownerName)}">${icon('user')} ${escapeHTML(ownerName)}</span>`;
-        })() : ''}
+        <span class="badge badge-${priority}">${escapeTaskHTML(priority[0].toUpperCase() + priority.slice(1))}</span>
+        <span class="tag" style="--tag-color:${categoryColor}">${escapeTaskHTML(category)}</span>
+        <span class="badge badge-info">${statusLabel}</span>
+        ${deadline ? `<span class="task-card-deadline ${overdue ? 'overdue' : ''}">${overdue ? 'Overdue · ' : ''}${escapeTaskHTML(deadline)}</span>` : ''}
       </div>
-    </div>`;
-}
-
-
-/* =========================================================================
-   6. TOGGLE TASK COMPLETE
-      Switches a task between 'pending' and 'completed'.
-   ========================================================================= */
-
-/**
- * Toggles the status of a task between pending and completed.
- * Updates localStorage and re-renders the card in the DOM.
- * @param {string} id - The task id.
- */
-function toggleTaskComplete(id) {
-  const tasks = getAllTasks();
-  const index = tasks.findIndex(t => t.id === id);
-  if (index === -1) return;
-
-  const task = tasks[index];
-  if (!isTaskOwnedByCurrentUser(task)) return;
-  if (task.status === 'completed') {
-    task.status = 'pending';
-    task.completedAt = null;
-  } else {
-    task.status = 'completed';
-    task.completedAt = new Date().toISOString();
-  }
-
-  tasks[index] = task;
-  saveTasks(tasks);
-
-  // Update the card in the DOM if it exists
-  const cardEl = document.getElementById('card-' + id);
-  if (cardEl) {
-    cardEl.outerHTML = createTaskCard(task);
-
-    // Show toast feedback
-    if (task.status === 'completed') {
-      showToast('Task completed! 🎉', 'success');
-    } else {
-      showToast('Task marked as pending', 'info');
-    }
-  }
-  document.dispatchEvent(new Event('taskflow:tasks-changed'));
-}
-
-
-/* =========================================================================
-   7. CONFIRM DELETE
-      Shows a confirmation dialog then removes the task from localStorage.
-   ========================================================================= */
-
-/**
- * Asks the user to confirm deletion, then removes the task.
- * @param {string} id - The task id.
- */
-async function confirmDelete(id) {
-  const task = getTaskById(id);
-  if (!task) return;
-
-  const yes = await confirmDialog(
-    'Delete this task?',
-    `"${task.title}" will be permanently removed. This cannot be undone.`,
-    true
-  );
-
-  if (!yes) return;
-
-  // Remove from localStorage
-  const tasks = getAllTasks().filter(t => t.id !== id);
-  saveTasks(tasks);
-
-  // Animate removal in the DOM
-  const cardEl = document.getElementById('card-' + id);
-  if (cardEl) {
-    cardEl.classList.add('removing');
-    setTimeout(() => {
-      cardEl.remove();
-      document.dispatchEvent(new Event('taskflow:tasks-changed'));
-    }, 300);
-  } else {
-    document.dispatchEvent(new Event('taskflow:tasks-changed'));
-  }
-
-  showToast('Task deleted', 'error');
-
-  // If we are on the task-form page in edit mode, redirect to tasks
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('id') === id) {
-    setTimeout(() => { window.location.href = appUrl('tasks'); }, 400);
-  }
+    </article>`;
 }

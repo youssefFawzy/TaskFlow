@@ -1,3 +1,9 @@
+<?php
+$taskJson = json_encode($tasks ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+$categoryJson = json_encode($categories ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+$filterJson = json_encode($filters ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+$stats = $stats ?? ['total' => 0, 'completed' => 0, 'pending' => 0, 'overdue' => 0];
+?>
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
@@ -29,16 +35,16 @@
 
         <section class="grid grid-4 tasks-stats" id="stats-bar" aria-label="Task overview">
           <article class="card stat-card task-stat">
-            <span class="stat-label">Total tasks</span><strong class="stat-value" id="stat-total">0</strong>
+            <span class="stat-label">Total tasks</span><strong class="stat-value" id="stat-total"><?= (int) $stats['total'] ?></strong>
           </article>
           <article class="card stat-card task-stat task-stat-completed">
-            <span class="stat-label">Completed</span><strong class="stat-value" id="stat-completed">0</strong>
+            <span class="stat-label">Completed</span><strong class="stat-value" id="stat-completed"><?= (int) $stats['completed'] ?></strong>
           </article>
           <article class="card stat-card task-stat task-stat-pending">
-            <span class="stat-label">Pending</span><strong class="stat-value" id="stat-pending">0</strong>
+            <span class="stat-label">Pending</span><strong class="stat-value" id="stat-pending"><?= (int) $stats['pending'] ?></strong>
           </article>
           <article class="card stat-card task-stat task-stat-overdue">
-            <span class="stat-label">Overdue</span><strong class="stat-value" id="stat-overdue">0</strong>
+            <span class="stat-label">Overdue</span><strong class="stat-value" id="stat-overdue"><?= (int) $stats['overdue'] ?></strong>
           </article>
         </section>
 
@@ -58,7 +64,7 @@
           <div class="tasks-filters" id="filters">
             <label class="form-group">
               <span class="label">Category</span>
-              <select class="select" id="filter-category"><option value="all">All categories</option></select>
+              <select class="select" id="filter-category" data-selected="<?= htmlspecialchars((string) ($filters['category'] ?? 'all'), ENT_QUOTES, 'UTF-8') ?>"><option value="all">All categories</option></select>
             </label>
             <label class="form-group">
               <span class="label">Priority</span>
@@ -71,14 +77,15 @@
               <span class="label">Status</span>
               <select class="select" id="filter-status">
                 <option value="all">All statuses</option>
-                <option value="pending">Pending</option><option value="completed">Completed</option><option value="overdue">Overdue</option>
+                <option value="pending">Pending</option><option value="in_progress">In progress</option>
+                <option value="completed">Completed</option><option value="overdue">Overdue</option>
               </select>
             </label>
             <label class="form-group" id="sort">
               <span class="label">Sort by</span>
               <select class="select" id="sort-by">
                 <option value="deadline">Deadline</option><option value="priority">Priority</option>
-                <option value="category">Category</option><option value="newest">Newest</option>
+                <option value="category">Category</option>
               </select>
             </label>
             <label class="form-group sort-order-group">
@@ -108,11 +115,12 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="public/js/layout.js"></script>
+  <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
+  <script>window.TASKFLOW_TASKS = <?= $taskJson ?>; window.TASKFLOW_CATEGORIES = <?= $categoryJson ?>; window.TASKFLOW_FILTERS = <?= $filterJson ?>; window.TASKFLOW_STATS = <?= json_encode($stats, JSON_THROW_ON_ERROR) ?>;</script>
+  <script src="public/js/layout.js?v=20261214-1"></script>
   <script src="public/js/auth.js"></script>
-  <script src="public/js/category-data.js"></script>
   <script src="public/js/task-actions.js"></script>
-  <script src="public/js/tasks.js"></script>
+  <script src="public/js/tasks.js?v=20261213-2"></script>
   <script>
     initPage('tasks', 'My Tasks', 'Stay organized');
     initTasksPage();

@@ -2,7 +2,16 @@ Options -Indexes
 RewriteEngine On
 RewriteBase /TaskFlow/
 
-RewriteRule ^(?:Controllers|Models|Views|core|config)(?:/|$) - [F,NC,L]
+# Send bookmarks from the previous static pages to the MVC routes.
+RewriteRule ^Pages/(login|register)\.html$ $1 [R=302,L,NC]
+
+RewriteRule (?:^|/)\.git(?:/|$) - [F,NC,L]
+RewriteRule (?:^|/)\.env(?:\.[^/]+)?$ - [F,NC,L]
+RewriteRule ^(?:Controllers|Models|Views|core|config|Database|services|strategies|tests|docs)(?:/|$) - [F,NC,L]
+RewriteRule (?:^|/)(?:config|database|secrets|settings)[^/]*\.(?:php|inc|ini|json|ya?ml)$ - [F,NC,L]
+RewriteRule (?:^|/)[^/]+\.(?:ini|log|sql|bak|backup|old|swp)$ - [F,NC,L]
+RewriteRule (?:^|/)(?:composer\.(?:json|lock)|phpunit\.xml(?:\.dist)?)$ - [F,NC,L]
+RewriteRule (?:^|/)\.ht(?:access|passwd)$ - [F,NC,L]
 
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

@@ -61,23 +61,8 @@ const ADMIN_LINKS = [
 
 /** Checks if active user has administrator privileges */
 function isCurrentUserAdmin() {
-  if (typeof isAdmin === 'function') {
-    return isAdmin();
-  }
-  try {
-    const sessionRaw = localStorage.getItem('todo_session');
-    if (!sessionRaw) return false;
-    const session = JSON.parse(sessionRaw);
-    if (!session || !session.userId || session.isGuest || session.userId === 'guest') return false;
-
-    const usersRaw = localStorage.getItem('todo_users');
-    if (!usersRaw) return false;
-    const users = JSON.parse(usersRaw);
-    const user = users.find(u => u.id === session.userId);
-    return Boolean(user && user.role === 'admin');
-  } catch (e) {
-    return false;
-  }
+  const user = window.TASKFLOW_AUTH;
+  return Boolean(user && user.role === 'admin');
 }
 
 
@@ -102,7 +87,7 @@ function renderSidebar(activePage) {
   }
 
   sidebar.innerHTML = `
-    <a href="" class="brand" id="sidebar-brand">
+    <a href="tasks" class="brand" id="sidebar-brand">
       <span class="brand-logo">${icon('logo')}</span>
       <span>Task<span class="text-gradient">Flow</span></span>
     </a>
@@ -158,9 +143,12 @@ function closeSidebar() {
 function renderTopbar(title, subtitle = '') {
   const topbar = document.getElementById('topbar');
   if (!topbar) return;
+  const hasSidebar = Boolean(document.getElementById('sidebar'));
 
   topbar.innerHTML = `
-    <button class="btn-icon menu-toggle" id="menu-toggle" aria-label="Open menu">${icon('menu')}</button>
+    ${hasSidebar
+      ? `<button class="btn-icon menu-toggle" id="menu-toggle" type="button" aria-label="Open menu">${icon('menu')}</button>`
+      : '<span class="text-muted text-sm">Menu</span>'}
 
     <div>
       <h1 class="topbar-title">${escapeHTML(title)}</h1>
@@ -176,7 +164,10 @@ function renderTopbar(title, subtitle = '') {
       <a href="tasks/create" class="btn btn-primary btn-sm" id="topbar-add-task">${icon('plus')} New Task</a>
     </div>`;
 
-  document.getElementById('menu-toggle').addEventListener('click', openSidebar);
+  const menuToggle = document.getElementById('menu-toggle');
+  if (menuToggle && hasSidebar) {
+    menuToggle.addEventListener('click', openSidebar);
+  }
   document.getElementById('notif-bell').addEventListener('click', () => {
     window.location.href = appUrl('calendar');
   });
@@ -367,54 +358,56 @@ function formatDate(value) {
 
 
 /* =========================================================================
-   10. DEADLINE REMINDERS (Member 5)
-   Updates #notif-bell and #notif-count across all pages
+   10. DATABASE-BACKED REMINDERS
    ========================================================================= */
-function updateRemindersBadge() {
+let taskflowReminderCheckInFlight = false;
+
+async function updateRemindersBadge() {
   const notifCount = document.getElementById('notif-count');
-  if (!notifCount) return;
+  if (!notifCount || taskflowReminderCheckInFlight) return;
+
+  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  if (!user || user.isGuest) {
+    notifCount.classList.add('hidden');
+    return;
+  }
 
   try {
-    const raw = localStorage.getItem('todo_tasks');
-    if (!raw) {
-      notifCount.classList.add('hidden');
-      return;
-    }
-    const tasks = JSON.parse(raw);
-    if (!Array.isArray(tasks)) return;
-
-    let userId = 'guest';
-    try {
-      const session = JSON.parse(localStorage.getItem('todo_session') || '{}');
-      if (session.userId) userId = session.userId;
-    } catch (e) {}
-
-    const now = new Date();
-    // Count user tasks that are pending and due today or within 24 hours (or overdue)
-    const urgentTasks = tasks.filter(t => {
-      const isOwner = t.userId === userId || (!t.userId && userId === 'guest');
-      if (!isOwner || t.status === 'completed' || !t.deadline) return false;
-      const d = new Date(t.deadline);
-      const diffHours = (d - now) / (1000 * 60 * 60);
-      return diffHours <= 24; // overdue or due within 24h
+    taskflowReminderCheckInFlight = true;
+    const body = new URLSearchParams({ _csrf: window.TASKFLOW_CSRF_TOKEN || '' });
+    const response = await fetch(appUrl('reminders/check'), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+      },
+      body
     });
+    const result = await response.json();
+    if (!response.ok || !Array.isArray(result.reminders)) {
+      throw new Error(result.error || 'Reminder check failed.');
+    }
 
-    if (urgentTasks.length > 0) {
-      notifCount.textContent = urgentTasks.length > 99 ? '99+' : urgentTasks.length;
-      notifCount.classList.remove('hidden');
-      notifCount.setAttribute('title', `${urgentTasks.length} task${urgentTasks.length > 1 ? 's' : ''} due soon or overdue`);
-    } else {
-      notifCount.classList.add('hidden');
+    const reminders = result.reminders;
+    notifCount.classList.toggle('hidden', reminders.length === 0);
+    if (reminders.length === 0) return;
+
+    notifCount.textContent = reminders.length > 99 ? '99+' : String(reminders.length);
+    notifCount.title = `${reminders.length} task reminder${reminders.length === 1 ? '' : 's'} due`;
+    reminders.slice(0, 3).forEach(reminder => {
+      showToast(`Reminder: ${reminder.title || 'Task'} is due.`, 'warning');
+    });
+    if (reminders.length > 3) {
+      showToast(`${reminders.length - 3} more task reminder${reminders.length === 4 ? '' : 's'} are due.`, 'info');
     }
   } catch (err) {
-    console.error('Error updating reminders badge:', err);
+    console.error('Unable to check database reminders:', err);
+    notifCount.classList.add('hidden');
+  } finally {
+    taskflowReminderCheckInFlight = false;
   }
 }
-
-document.addEventListener('taskflow:tasks-changed', updateRemindersBadge);
-window.addEventListener('storage', function(e) {
-  if (e.key === 'todo_tasks') updateRemindersBadge();
-});
 
 
 /* =========================================================================
@@ -425,6 +418,11 @@ function initPage(page, title, subtitle = '') {
   renderSidebar(page);
   renderTopbar(title, subtitle);
   updateRemindersBadge();
+  if (!window.taskflowReminderTimer) {
+    window.taskflowReminderTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') updateRemindersBadge();
+    }, 60_000);
+  }
   document.title = `${title} · TaskFlow`;
 }
 

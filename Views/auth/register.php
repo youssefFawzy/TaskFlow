@@ -37,10 +37,12 @@
       </div>
 
       <!-- Error alert box -->
-      <div id="register-error" class="auth-alert auth-alert-error hidden" role="alert"></div>
+      <div id="register-error" class="auth-alert auth-alert-error<?= empty($error) ? ' hidden' : '' ?>" role="alert"><?= htmlspecialchars((string) ($error ?? ''), ENT_QUOTES, 'UTF-8') ?></div>
 
       <!-- Registration Form -->
-      <form id="register-form" class="form" novalidate>
+      <form id="register-form" class="form" method="post" action="register">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="redirect" value="<?= htmlspecialchars((string) ($redirect ?? ''), ENT_QUOTES, 'UTF-8') ?>">
         <div class="form-group">
           <label class="label" for="reg-name">Full Name <span class="required">*</span></label>
           <div class="input-wrapper">
@@ -50,8 +52,11 @@
               id="reg-name" 
               name="name" 
               class="input" 
-              placeholder="e.g. John Doe" 
+              placeholder="e.g. John Doe"
+              value="<?= htmlspecialchars((string) ($name ?? ''), ENT_QUOTES, 'UTF-8') ?>"
               autocomplete="name" 
+              minlength="2"
+              maxlength="100"
               required
             >
           </div>
@@ -66,8 +71,10 @@
               id="reg-email" 
               name="email" 
               class="input" 
-              placeholder="name@example.com" 
+              placeholder="name@example.com"
+              value="<?= htmlspecialchars((string) ($email ?? ''), ENT_QUOTES, 'UTF-8') ?>"
               autocomplete="email" 
+              maxlength="255"
               required
             >
           </div>
@@ -82,8 +89,10 @@
               id="reg-password" 
               name="password" 
               class="input" 
-              placeholder="At least 6 characters" 
+              placeholder="At least 8 characters"
               autocomplete="new-password" 
+              minlength="8"
+              maxlength="72"
               required
             >
             <button 
@@ -122,6 +131,8 @@
               class="input" 
               placeholder="Re-enter your password" 
               autocomplete="new-password" 
+              minlength="8"
+              maxlength="72"
               required
             >
             <button 
@@ -144,18 +155,23 @@
       <div class="auth-divider">or</div>
 
       <!-- Guest Continue -->
-      <a href="tasks" class="btn btn-secondary btn-block" id="continue-guest-btn">
-        <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-        <span>Continue as guest</span>
-      </a>
+      <form method="post" action="guest">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="redirect" value="<?= htmlspecialchars((string) ($redirect ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+        <button type="submit" class="btn btn-secondary btn-block" id="continue-guest-btn">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+          <span>Continue as guest</span>
+        </button>
+      </form>
 
       <div class="auth-footer">
-        <p>Already have an account? <a href="login" id="link-to-login">Log in here</a></p>
+        <p>Already have an account? <a href="login<?= !empty($redirect) ? '?redirect=' . rawurlencode($redirect) : '' ?>" id="link-to-login">Log in here</a></p>
       </div>
     </div>
   </main>
 
-  <script src="public/js/layout.js"></script>
+  <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
+  <script src="public/js/layout.js?v=20261214-1"></script>
   <script src="public/js/auth.js"></script>
 </body>
 </html>

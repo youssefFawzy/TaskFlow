@@ -370,7 +370,7 @@
     </div>
   </footer>
 
-  <script src="public/js/layout.js"></script>
+  <script src="public/js/layout.js?v=20261214-1"></script>
   <script src="public/js/landing.js"></script>
 </body>
 </html>

@@ -17,6 +17,11 @@
       <main class="main-content">
 
         <div class="profile-container" id="profile-view">
+          <?php if (!empty($error) || !empty($success)): ?>
+            <div class="auth-alert <?= !empty($error) ? 'auth-alert-error' : 'auth-alert-success' ?>" role="status">
+              <?= htmlspecialchars((string) ($error ?? $success), ENT_QUOTES, 'UTF-8') ?>
+            </div>
+          <?php endif; ?>
 
           <!-- Guest Warning Banner (Visible only if viewing as guest) -->
           <div id="profile-guest-banner" class="guest-callout-banner hidden">
@@ -39,14 +44,14 @@
               <div class="profile-avatar-large" id="profile-avatar">U</div>
               <div class="profile-user-meta">
                 <div class="flex items-center gap-2">
-                  <h2 id="profile-name">User Name</h2>
-                  <span class="badge badge-low" id="profile-role-badge">Member</span>
+                  <h2 id="profile-name"><?= htmlspecialchars((string) ($profileUser['name'] ?? 'Guest User'), ENT_QUOTES, 'UTF-8') ?></h2>
+                  <span class="badge badge-low" id="profile-role-badge"><?= ($profileUser['role'] ?? '') === 'admin' ? 'Administrator' : (($profileUser['isGuest'] ?? false) ? 'Guest' : 'Member') ?></span>
                 </div>
-                <p class="email" id="profile-email">user@example.com</p>
+                <p class="email" id="profile-email"><?= htmlspecialchars((string) ($profileUser['email'] ?? 'Guest session'), ENT_QUOTES, 'UTF-8') ?></p>
                 <div class="profile-badges">
                   <span class="text-xs text-muted flex items-center gap-1">
                     <svg class="icon" viewBox="0 0 24 24" style="width: 14px; height: 14px;"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-                    Member since: <strong id="profile-joined-date">Oct 2026</strong>
+                    Member since: <strong id="profile-joined-date"><?= !empty($profileUser['createdAt']) ? htmlspecialchars(date('M Y', strtotime($profileUser['createdAt'])), ENT_QUOTES, 'UTF-8') : '-' ?></strong>
                   </span>
                 </div>
               </div>
@@ -122,12 +127,39 @@
               </div>
               <p class="text-sm text-muted mb-4">Update how your name appears across the workspace and team boards.</p>
 
-              <form id="edit-profile-form" class="form">
+              <form id="edit-profile-form" class="form" method="post" action="profile">
+                <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="action" value="update_profile">
                 <div class="form-group">
                   <label class="label" for="edit-name-input">Display Name</label>
                   <div class="input-wrapper">
                     <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-                    <input type="text" id="edit-name-input" class="input" required minlength="2">
+                    <input
+                      type="text"
+                      id="edit-name-input"
+                      name="name"
+                      class="input"
+                      value="<?= htmlspecialchars((string) ($formValues['name'] ?? $profileUser['name'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                      required
+                      minlength="2"
+                      maxlength="100"
+                    >
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="label" for="edit-email-input">Email Address</label>
+                  <div class="input-wrapper">
+                    <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 6l-10 7L2 6"/></svg>
+                    <input
+                      type="email"
+                      id="edit-email-input"
+                      name="email"
+                      class="input"
+                      value="<?= htmlspecialchars((string) ($formValues['email'] ?? $profileUser['email'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                      required
+                      maxlength="255"
+                    >
                   </div>
                 </div>
 
@@ -149,12 +181,14 @@
 
               <div id="password-change-error" class="auth-alert auth-alert-error hidden" role="alert"></div>
 
-              <form id="change-password-form" class="form">
+              <form id="change-password-form" class="form" method="post" action="profile">
+                <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="action" value="change_password">
                 <div class="form-group">
                   <label class="label" for="current-password-input">Current Password</label>
                   <div class="input-wrapper password-wrapper">
                     <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    <input type="password" id="current-password-input" class="input" required autocomplete="current-password">
+                    <input type="password" id="current-password-input" name="current_password" class="input" required maxlength="128" autocomplete="current-password">
                     <button type="button" class="password-toggle-btn" data-target="current-password-input" aria-label="Toggle password visibility">
                       <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
@@ -165,7 +199,7 @@
                   <label class="label" for="new-password-input">New Password</label>
                   <div class="input-wrapper password-wrapper">
                     <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    <input type="password" id="new-password-input" class="input" required minlength="6" autocomplete="new-password">
+                    <input type="password" id="new-password-input" name="new_password" class="input" required minlength="8" maxlength="72" autocomplete="new-password">
                     <button type="button" class="password-toggle-btn" data-target="new-password-input" aria-label="Toggle password visibility">
                       <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
@@ -176,7 +210,7 @@
                   <label class="label" for="confirm-new-password-input">Confirm New Password</label>
                   <div class="input-wrapper password-wrapper">
                     <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    <input type="password" id="confirm-new-password-input" class="input" required minlength="6" autocomplete="new-password">
+                    <input type="password" id="confirm-new-password-input" name="confirm_password" class="input" required minlength="8" maxlength="72" autocomplete="new-password">
                     <button type="button" class="password-toggle-btn" data-target="confirm-new-password-input" aria-label="Toggle confirm password visibility">
                       <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
@@ -200,11 +234,11 @@
               <div class="flex justify-between items-center flex-wrap gap-4">
                 <div>
                   <h4 style="font-size: var(--fs-base); font-weight: 600;">Delete this account</h4>
-                  <p class="text-sm text-muted mt-1">Once deleted, all your tasks, profile data, and history will be permanently erased.</p>
+                  <p class="text-sm text-muted mt-1">Account deletion is not available in this release.</p>
                 </div>
-                <button type="button" class="btn btn-danger" id="delete-account-btn">
+                <button type="button" class="btn btn-danger" id="delete-account-btn" disabled>
                   <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-                  <span>Delete Account</span>
+                  <span>Unavailable</span>
                 </button>
               </div>
             </section>
@@ -218,7 +252,8 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="public/js/layout.js"></script>
+  <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
+  <script src="public/js/layout.js?v=20261214-1"></script>
   <script src="public/js/auth.js"></script>
   <script>
     initPage('profile', 'Profile', 'Manage your account and view task stats');

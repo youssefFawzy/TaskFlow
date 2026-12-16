@@ -1,102 +1,50 @@
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let selectedCalendarDate = toCalendarDate(new Date());
+let calendarTasks = [];
+let calendarRequestId = 0;
+const calendarTaskCache = new Map();
 
 function initCalendarPage() {
   if (!requireLogin(true)) return;
 
-  // Navigation & Today Controls
-  const prevBtn = document.getElementById('prev-month');
-  const nextBtn = document.getElementById('next-month');
-  const todayBtn = document.getElementById('today-btn');
-  if (prevBtn) prevBtn.addEventListener('click', () => changeCalendarMonth(-1));
-  if (nextBtn) nextBtn.addEventListener('click', () => changeCalendarMonth(1));
-  if (todayBtn) todayBtn.addEventListener('click', goToToday);
+  document.getElementById('prev-month')?.addEventListener('click', () => changeCalendarMonth(-1));
+  document.getElementById('next-month')?.addEventListener('click', () => changeCalendarMonth(1));
+  document.getElementById('today-btn')?.addEventListener('click', goToToday);
 
-
-  // Native Date Picker Quick Jump
   const jumpInput = document.getElementById('calendar-quick-jump');
-  if (jumpInput) {
-    jumpInput.addEventListener('change', (e) => {
-      const val = e.target.value;
-      if (!val) return;
-      const parsed = parseCalendarDate(val);
-      calendarMonth = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
-      selectedCalendarDate = val;
-      renderCalendarPage();
-    });
-  }
-
-  // Month & Year Quick Selectors
-  initMonthYearSelectors();
-
-  // Admin User Filter Setup
-  initAdminUserFilter();
-
-  // Grid Cell Click
-  const grid = document.getElementById('calendar-grid');
-  if (grid) grid.addEventListener('click', selectCalendarDay);
-
-  document.addEventListener('taskflow:tasks-changed', renderCalendarPage);
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'todo_tasks' || e.key === 'todo_users') {
-      renderCalendarPage();
-    }
+  jumpInput?.addEventListener('change', (event) => {
+    const value = event.currentTarget.value;
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+    const parsed = parseCalendarDate(value);
+    calendarMonth = new Date(parsed.getFullYear(), parsed.getMonth(), 1);
+    selectedCalendarDate = value;
+    renderCalendarPage();
   });
 
+  initMonthYearSelectors();
+  document.getElementById('calendar-grid')?.addEventListener('click', selectCalendarDay);
   renderCalendarPage();
 }
 
-/** Populate and wire quick Month & Year dropdowns */
 function initMonthYearSelectors() {
   const monthSelect = document.getElementById('quick-month-select');
   const yearSelect = document.getElementById('quick-year-select');
-
   if (yearSelect) {
     const currentYear = new Date().getFullYear();
     yearSelect.innerHTML = '';
-    for (let y = currentYear - 3; y <= currentYear + 6; y++) {
-      const opt = document.createElement('option');
-      opt.value = y;
-      opt.textContent = y;
-      yearSelect.appendChild(opt);
+    for (let year = currentYear - 3; year <= currentYear + 6; year++) {
+      const option = document.createElement('option');
+      option.value = year;
+      option.textContent = year;
+      yearSelect.appendChild(option);
     }
-
-    yearSelect.addEventListener('change', (e) => {
-      const newYear = parseInt(e.target.value, 10);
-      calendarMonth = new Date(newYear, calendarMonth.getMonth(), 1);
+    yearSelect.addEventListener('change', () => {
+      calendarMonth = new Date(Number(yearSelect.value), calendarMonth.getMonth(), 1);
       renderCalendarPage();
     });
   }
-
-  if (monthSelect) {
-    monthSelect.addEventListener('change', (e) => {
-      const newMonth = parseInt(e.target.value, 10);
-      calendarMonth = new Date(calendarMonth.getFullYear(), newMonth, 1);
-      renderCalendarPage();
-    });
-  }
-}
-
-/** Admin filter initialization if logged in as administrator */
-function initAdminUserFilter() {
-  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-  const filterWrapper = document.getElementById('calendar-user-filter-wrapper');
-  const userFilter = document.getElementById('calendar-user-filter');
-
-  if (!user || user.role !== 'admin' || !filterWrapper || !userFilter) return;
-
-  filterWrapper.style.display = 'inline-flex';
-
-  const users = typeof getUsers === 'function' ? getUsers() : [];
-  userFilter.innerHTML = '<option value="all">All Users (Admin View)</option>';
-  users.forEach(u => {
-    const opt = document.createElement('option');
-    opt.value = u.id;
-    opt.textContent = `${u.name || u.email} (${u.role === 'admin' ? 'Admin' : 'Member'})`;
-    userFilter.appendChild(opt);
-  });
-
-  userFilter.addEventListener('change', () => {
+  monthSelect?.addEventListener('change', () => {
+    calendarMonth = new Date(calendarMonth.getFullYear(), Number(monthSelect.value), 1);
     renderCalendarPage();
   });
 }
@@ -117,59 +65,60 @@ function selectCalendarDay(event) {
   const dayButton = event.target.closest('[data-calendar-date]');
   if (!dayButton) return;
   selectedCalendarDate = dayButton.dataset.calendarDate;
-  renderCalendarPage();
+  renderCalendarGrid(calendarTasks);
+  renderDayPanel(calendarTasks);
 }
 
-function getCalendarTasks() {
-  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-  if (!user) return [];
+async function loadCalendarTasks() {
+  const year = calendarMonth.getFullYear();
+  const month = calendarMonth.getMonth();
+  const startDate = toCalendarDate(new Date(year, month, 1));
+  const endDate = toCalendarDate(new Date(year, month + 1, 0));
+  const cacheKey = `${startDate}:${endDate}`;
+  if (calendarTaskCache.has(cacheKey)) return calendarTaskCache.get(cacheKey);
 
-  let tasks = [];
-  try {
-    const stored = localStorage.getItem('todo_tasks');
-    tasks = stored ? JSON.parse(stored) : [];
-  } catch (e) {
-    tasks = [];
-  }
-  if (!Array.isArray(tasks)) return [];
-
-  const userIsAdmin = user.role === 'admin';
-  const userFilterEl = document.getElementById('calendar-user-filter');
-  const filterUid = userFilterEl ? userFilterEl.value : 'all';
-
-  return tasks.filter(task => {
-    if (!task || typeof task !== 'object') return false;
-    if (!task.deadline || Number.isNaN(new Date(task.deadline).getTime())) return false;
-
-    if (!userIsAdmin) {
-      return task.userId === user.id;
-    }
-
-    if (filterUid === 'all') return true;
-    return task.userId === filterUid;
+  const parameters = new URLSearchParams({ start: startDate, end: endDate });
+  const response = await fetch(`${appUrl('calendar/tasks')}?${parameters}`, {
+    credentials: 'same-origin',
+    headers: { Accept: 'application/json' }
   });
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error('The server returned an unreadable calendar response.');
+  }
+  if (!response.ok || !Array.isArray(result.tasks)) {
+    throw new Error(result.error || 'Calendar tasks could not be loaded.');
+  }
+
+  calendarTaskCache.set(cacheKey, result.tasks);
+  return result.tasks;
 }
 
-function renderCalendarPage() {
+async function renderCalendarPage() {
+  const requestId = ++calendarRequestId;
+  const monthSelect = document.getElementById('quick-month-select');
+  const yearSelect = document.getElementById('quick-year-select');
+  const jumpInput = document.getElementById('calendar-quick-jump');
+  if (monthSelect) monthSelect.value = String(calendarMonth.getMonth());
+  if (yearSelect) yearSelect.value = String(calendarMonth.getFullYear());
+  if (jumpInput) jumpInput.value = selectedCalendarDate;
+
   try {
-    // Synchronize month & year selectors
-    const monthSelect = document.getElementById('quick-month-select');
-    const yearSelect = document.getElementById('quick-year-select');
-    const jumpInput = document.getElementById('calendar-quick-jump');
-
-    if (monthSelect) monthSelect.value = calendarMonth.getMonth();
-    if (yearSelect) yearSelect.value = calendarMonth.getFullYear();
-    if (jumpInput) jumpInput.value = selectedCalendarDate;
-
-    const tasks = getCalendarTasks();
-    renderCalendarGrid(tasks);
-    renderDayPanel(tasks);
-    renderUpcomingTasks(tasks);
-  } catch (err) {
-    console.error('Unable to render calendar:', err);
-    if (typeof showToast === 'function') {
-      showToast('Calendar tasks could not be loaded. Check browser storage and try again.', 'error');
-    }
+    calendarTasks = await loadCalendarTasks();
+    if (requestId !== calendarRequestId) return;
+    renderCalendarGrid(calendarTasks);
+    renderDayPanel(calendarTasks);
+    renderUpcomingTasks(calendarTasks);
+  } catch (error) {
+    if (requestId !== calendarRequestId) return;
+    console.error('Unable to load calendar tasks:', error);
+    document.getElementById('calendar-grid').innerHTML =
+      '<p class="calendar-empty text-muted">Calendar tasks could not be loaded. Refresh the page and try again.</p>';
+    document.getElementById('day-panel').innerHTML = '';
+    document.getElementById('upcoming-list').innerHTML = '';
+    if (typeof showToast === 'function') showToast(error.message, 'error');
   }
 }
 
@@ -180,8 +129,7 @@ function renderCalendarGrid(tasks) {
   const year = calendarMonth.getFullYear();
   const month = calendarMonth.getMonth();
   const monthTitle = calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const titleEl = document.getElementById('month-title');
-  if (titleEl) titleEl.textContent = monthTitle;
+  document.getElementById('month-title').textContent = monthTitle;
   grid.setAttribute('aria-label', monthTitle);
 
   const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -189,54 +137,54 @@ function renderCalendarGrid(tasks) {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const today = toCalendarDate(new Date());
   const cells = weekdays.map(day => `<div class="calendar-weekday" role="columnheader">${day}</div>`);
-
   for (let blank = 0; blank < firstWeekday; blank++) {
     cells.push('<div class="calendar-day calendar-day-blank" role="gridcell" aria-hidden="true"></div>');
   }
 
   for (let day = 1; day <= daysInMonth; day++) {
-    const date = new Date(year, month, day);
-    const dateKey = toCalendarDate(date);
-    const dayTasks = tasks.filter(task => toCalendarDate(new Date(task.deadline)) === dateKey);
+    const dateKey = toCalendarDate(new Date(year, month, day));
+    const dayTasks = tasks.filter(task => taskDate(task) === dateKey);
+    const overdueCount = dayTasks.filter(isCalendarTaskOverdue).length;
     const dots = dayTasks.slice(0, 4).map(task =>
       `<i class="priority-dot ${getCalendarPriority(task)}" aria-hidden="true"></i>`
-    ).join('');
-    const dayNames = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    ).join('') + (overdueCount ? '<i class="priority-dot overdue" aria-hidden="true"></i>' : '');
+    const dayName = parseCalendarDate(dateKey).toLocaleDateString('en-US', {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    });
     const classes = [
       'calendar-day',
       dateKey === today ? 'is-today' : '',
       dateKey === selectedCalendarDate ? 'is-selected' : '',
-      dayTasks.length ? 'has-tasks' : ''
+      dayTasks.length ? 'has-tasks' : '',
+      overdueCount ? 'has-overdue' : ''
     ].filter(Boolean).join(' ');
 
     cells.push(`
       <button type="button" class="${classes}" role="gridcell" data-calendar-date="${dateKey}"
-              aria-label="${dayNames}, ${dayTasks.length} ${dayTasks.length === 1 ? 'task' : 'tasks'}"
+              aria-label="${dayName}, ${dayTasks.length} ${dayTasks.length === 1 ? 'task' : 'tasks'}${overdueCount ? `, ${overdueCount} overdue` : ''}"
               aria-pressed="${dateKey === selectedCalendarDate}">
         <span class="calendar-day-number">${day}</span>
         <span class="calendar-day-dots">${dots}</span>
       </button>`);
   }
-
   grid.innerHTML = cells.join('');
 }
 
 function renderDayPanel(tasks) {
   const panel = document.getElementById('day-panel');
-  const countEl = document.getElementById('day-task-count');
-  const titleEl = document.getElementById('day-panel-title');
+  const countElement = document.getElementById('day-task-count');
+  const titleElement = document.getElementById('day-panel-title');
   if (!panel) return;
 
-  const selected = parseCalendarDate(selectedCalendarDate);
-  const selectedTasks = tasks.filter(task => toCalendarDate(new Date(task.deadline)) === selectedCalendarDate);
-  const title = selected.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-
-  if (titleEl) {
-    titleEl.textContent = selectedCalendarDate === toCalendarDate(new Date()) ? 'Tasks for today' : `Tasks for ${title}`;
+  const selectedTasks = tasks.filter(task => taskDate(task) === selectedCalendarDate);
+  const selectedDate = parseCalendarDate(selectedCalendarDate);
+  const dateLabel = selectedDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  if (titleElement) {
+    titleElement.textContent = selectedCalendarDate === toCalendarDate(new Date())
+      ? 'Tasks for today'
+      : `Tasks for ${dateLabel}`;
   }
-  if (countEl) {
-    countEl.textContent = `${selectedTasks.length} ${selectedTasks.length === 1 ? 'task' : 'tasks'}`;
-  }
+  if (countElement) countElement.textContent = `${selectedTasks.length} ${selectedTasks.length === 1 ? 'task' : 'tasks'}`;
 
   panel.innerHTML = selectedTasks.length
     ? selectedTasks.sort((a, b) => new Date(a.deadline) - new Date(b.deadline)).map(createTaskCard).join('')
@@ -252,32 +200,37 @@ function renderUpcomingTasks(tasks) {
   const upcoming = tasks
     .filter(task => task.status !== 'completed')
     .filter(task => {
-      const deadline = new Date(task.deadline);
+      const deadline = parseTaskDateTime(task.deadline);
       return deadline >= now && deadline <= end;
     })
-    .sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
-
-  const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-  const userIsAdmin = user && user.role === 'admin';
-  const allUsers = userIsAdmin && typeof getUsers === 'function' ? getUsers(false) : [];
-  const userMap = {};
-  allUsers.forEach(u => { userMap[u.id] = u.name || u.email; });
+    .sort((a, b) => parseTaskDateTime(a.deadline) - parseTaskDateTime(b.deadline));
 
   upcomingList.innerHTML = upcoming.length
-    ? upcoming.map(task => {
-        const ownerName = userIsAdmin && task.userId ? (userMap[task.userId] || 'Member') : null;
-        return `
-          <a class="upcoming-task" href="tasks/create?id=${encodeURIComponent(task.id)}">
-            <span class="upcoming-priority ${getCalendarPriority(task)}"></span>
-            <span class="upcoming-task-info">
-              <strong>${escapeHTML(task.title || 'Untitled task')}</strong>
-              <small>${escapeHTML(formatDate(task.deadline))}</small>
-              ${ownerName ? `<small class="upcoming-task-owner"><svg class="icon" viewBox="0 0 24 24" style="width:11px;height:11px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> ${escapeHTML(ownerName)}</small>` : ''}
-            </span>
-            ${icon('arrow')}
-          </a>`;
-      }).join('')
+    ? upcoming.map(task => `
+        <a class="upcoming-task" href="tasks/edit?id=${encodeURIComponent(task.id)}">
+          <span class="upcoming-priority ${getCalendarPriority(task)}"></span>
+          <span class="upcoming-task-info">
+            <strong>${escapeHTML(task.title || 'Untitled task')}</strong>
+            <small>${escapeHTML(formatDate(task.deadline))}</small>
+          </span>
+          ${icon('arrow')}
+        </a>`).join('')
     : '<p class="calendar-empty text-muted">No upcoming deadlines in the next 7 days.</p>';
+}
+
+function taskDate(task) {
+  if (!task || !task.deadline) return '';
+  return toCalendarDate(parseTaskDateTime(task.deadline));
+}
+
+function parseTaskDateTime(value) {
+  return new Date(String(value || '').replace(' ', 'T'));
+}
+
+function isCalendarTaskOverdue(task) {
+  if (!task.deadline || task.status === 'completed') return false;
+  const deadline = parseTaskDateTime(task.deadline);
+  return !Number.isNaN(deadline.getTime()) && deadline < new Date();
 }
 
 function getCalendarPriority(task) {

@@ -1,3 +1,6 @@
+<?php
+$categoryJson = json_encode($categories ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);
+?>
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
@@ -32,7 +35,7 @@
           <form id="add-category-form" class="category-form">
             <label class="form-group category-name-field" for="category-name">
               <span class="label">Category name</span>
-              <input class="input" id="category-name" name="name" type="text" maxlength="32" placeholder="e.g. Side projects" required>
+              <input class="input" id="category-name" name="name" type="text" maxlength="100" placeholder="e.g. Side projects" required>
             </label>
             <label class="form-group category-icon-field" for="category-icon">
               <span class="label">Icon</span>
@@ -72,12 +75,12 @@
                 <input type="hidden" id="edit-category-id">
                 <label class="form-group" for="edit-category-name">
                   <span class="label">Category name</span>
-                  <input class="input" id="edit-category-name" type="text" maxlength="32" required>
+                  <input class="input" id="edit-category-name" type="text" maxlength="100" required>
                 </label>
                 <div class="category-edit-row">
                   <label class="form-group" for="edit-category-icon">
                     <span class="label">Icon</span>
-                    <input class="input" id="edit-category-icon" type="text" maxlength="8">
+                    <input class="input" id="edit-category-icon" type="text" maxlength="50">
                   </label>
                   <label class="form-group" for="edit-category-color">
                     <span class="label">Color</span>
@@ -97,11 +100,11 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="public/js/layout.js"></script>
+  <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
+  <script>window.TASKFLOW_CATEGORIES = <?= $categoryJson ?>;</script>
+  <script src="public/js/layout.js?v=20261214-1"></script>
   <script src="public/js/auth.js"></script>
-  <script src="public/js/category-data.js"></script>
-  <script src="public/js/task-actions.js"></script>
-  <script src="public/js/categories.js"></script>
+  <script src="public/js/categories.js?v=20261213-2"></script>
   <script>
     initPage('categories', 'Categories', 'Organize your tasks');
     initCategoriesPage();

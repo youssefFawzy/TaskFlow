@@ -212,6 +212,12 @@ button.calendar-day:hover {
 .upcoming-priority.medium { background: var(--priority-medium); }
 .priority-dot.low,
 .upcoming-priority.low { background: var(--priority-low); }
+.priority-dot.overdue { background: #ef4444; }
+
+.calendar-day.has-overdue .calendar-day-number {
+  color: #ef4444;
+  font-weight: 700;
+}
 
 .calendar-legend {
   display: flex;

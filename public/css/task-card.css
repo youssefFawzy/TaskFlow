@@ -61,6 +61,13 @@
   place-items: center;
 }
 
+.task-toggle-form,
+.task-card-actions form {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
 .task-card-checkbox .icon {
   width: 14px;
   height: 14px;

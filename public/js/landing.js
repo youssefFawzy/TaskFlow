@@ -1,3 +1,7 @@
+if ('IntersectionObserver' in window) {
+  document.documentElement.classList.add('js-enabled');
+}
+
 document.addEventListener('DOMContentLoaded', function () {
 
   // ─── Apply saved theme ─────────────────────────────────────────────
@@ -7,18 +11,24 @@ document.addEventListener('DOMContentLoaded', function () {
   // Every element with class "reveal" fades up when it enters the screen.
   const reveals = document.querySelectorAll('.reveal');
 
-  const observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        observer.unobserve(entry.target); // only animate once
-      }
-    });
-  }, { threshold: 0.15 });
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target); // only animate once
+        }
+      });
+    }, { threshold: 0.15 });
 
-  reveals.forEach(function (element) {
-    observer.observe(element);
-  });
+    reveals.forEach(function (element) {
+      observer.observe(element);
+    });
+  } else {
+    reveals.forEach(function (element) {
+      element.classList.add('visible');
+    });
+  }
 
   // ─── Header background on scroll ──────────────────────────────────
   const header = document.getElementById('site-header');
@@ -56,37 +66,40 @@ document.addEventListener('DOMContentLoaded', function () {
   // <strong data-count="100" data-suffix="%">0</strong>  →  counts to 100%
   const counters = document.querySelectorAll('[data-count]');
 
-  const counterObserver = new IntersectionObserver(function (entries) {
+  const animateCounter = function (element) {
+    const target = parseInt(element.dataset.count, 10);
+    const suffix = element.dataset.suffix || '';
+    const duration = 1500; // milliseconds
+    const startTime = performance.now();
+
+    function update(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      element.textContent = Math.round(target * eased) + suffix;
+      if (progress < 1) requestAnimationFrame(update);
+    }
+
+    requestAnimationFrame(update);
+  };
+
+  if ('IntersectionObserver' in window) {
+    const counterObserver = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       if (!entry.isIntersecting) return;
       counterObserver.unobserve(entry.target);
+        animateCounter(entry.target);
+      });
+    }, { threshold: 0.5 });
 
-      const element = entry.target;
-      const target = parseInt(element.dataset.count, 10);
-      const suffix = element.dataset.suffix || '';
-      const duration = 1500; // milliseconds
-      const startTime = performance.now();
-
-      function update(now) {
-        const elapsed = now - startTime;
-        const progress = Math.min(elapsed / duration, 1);
-        // Ease out (starts fast, ends slow)
-        const eased = 1 - Math.pow(1 - progress, 3);
-        const current = Math.round(target * eased);
-        element.textContent = current + suffix;
-
-        if (progress < 1) {
-          requestAnimationFrame(update);
-        }
-      }
-
-      requestAnimationFrame(update);
+    counters.forEach(function (counter) {
+      counterObserver.observe(counter);
     });
-  }, { threshold: 0.5 });
-
-  counters.forEach(function (counter) {
-    counterObserver.observe(counter);
-  });
+  } else {
+    counters.forEach(function (counter) {
+      animateCounter(counter);
+    });
+  }
 
   // ─── Footer year ───────────────────────────────────────────────────
   const yearElement = document.getElementById('year');

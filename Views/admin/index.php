@@ -370,9 +370,11 @@
   <div class="bg-glow" aria-hidden="true"></div>
 
   <!-- Core Scripts -->
-  <script src="public/js/layout.js"></script>
+  <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
+  <script>window.TASKFLOW_CATEGORIES = <?= json_encode($categories ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;</script>
+  <script src="public/js/layout.js?v=20261214-1"></script>
   <script src="public/js/auth.js"></script>
-  <script src="public/js/category-data.js"></script>
+  <script src="public/js/category-data.js?v=20261213-1"></script>
   <script src="public/js/task-actions.js"></script>
   <script src="public/js/admin.js"></script>
   <script>

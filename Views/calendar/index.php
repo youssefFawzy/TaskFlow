@@ -7,7 +7,7 @@
   <title>Calendar · TaskFlow</title>
   <link rel="stylesheet" href="public/css/main.css">
   <link rel="stylesheet" href="public/css/task-card.css">
-  <link rel="stylesheet" href="public/css/calendar.css">
+  <link rel="stylesheet" href="public/css/calendar.css?v=20261214-1">
 </head>
 <body>
 
@@ -22,13 +22,6 @@
             <p class="page-subtitle">See the deadlines coming up for your tasks.</p>
           </div>
           <div class="calendar-header-actions">
-            <!-- User filter for admin -->
-            <div id="calendar-user-filter-wrapper" class="calendar-user-filter-wrapper" style="display: none;">
-              <label for="calendar-user-filter" class="text-xs text-muted" style="white-space: nowrap;">User Tasks:</label>
-              <select id="calendar-user-filter" class="select select-sm" style="min-width: 170px;">
-                <option value="all">All Users (Admin View)</option>
-              </select>
-            </div>
             <a class="btn btn-primary" href="tasks/create">Add task</a>
           </div>
         </section>
@@ -85,6 +78,7 @@
               <span><i class="priority-dot high"></i> High priority</span>
               <span><i class="priority-dot medium"></i> Medium priority</span>
               <span><i class="priority-dot low"></i> Low priority</span>
+              <span><i class="priority-dot overdue"></i> Overdue</span>
             </div>
           </div>
 
@@ -110,11 +104,12 @@
   </div>
 
   <div class="bg-glow" aria-hidden="true"></div>
-  <script src="public/js/layout.js"></script>
+  <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
+  <script>window.TASKFLOW_CATEGORIES = <?= json_encode($categories ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;</script>
+  <script src="public/js/layout.js?v=20261214-1"></script>
   <script src="public/js/auth.js"></script>
-  <script src="public/js/category-data.js"></script>
   <script src="public/js/task-actions.js"></script>
-  <script src="public/js/calendar.js"></script>
+  <script src="public/js/calendar.js?v=20261214-1"></script>
   <script>
     initPage('calendar', 'Calendar', 'See your deadlines');
     initCalendarPage();
