@@ -3,15 +3,20 @@
 declare(strict_types=1);
 
 if (PHP_SAPI !== 'cli') {
-    fwrite(STDOUT, "FAIL - This database test script is CLI-only.\n");
+    http_response_code(404);
     exit(1);
 }
 
-function printCheck(string $label, bool $passed): void
+function printCheck(string $id, string $label, bool $passed): void
 {
-    fwrite(STDOUT, ($passed ? 'PASS' : 'FAIL') . ' - ' . $label . "\n");
+    global $passedTests, $failedTests;
+    $passedTests += $passed ? 1 : 0;
+    $failedTests += $passed ? 0 : 1;
+    fwrite(STDOUT, ($passed ? 'PASS' : 'FAIL') . ' ' . $id . ' - ' . $label . "\n");
 }
 
+$passedTests = 0;
+$failedTests = 0;
 $projectRoot = dirname(__DIR__);
 $environmentFile = $projectRoot . '/.env';
 $environmentLoaded = false;
@@ -25,9 +30,9 @@ try {
         && is_readable($environmentFile)
         && is_string(getenv('DB_DATABASE'))
         && getenv('DB_DATABASE') !== '';
-    printCheck('.env file loaded correctly', $environmentLoaded);
+    printCheck('TDB-001', '.env file loaded correctly', $environmentLoaded);
 } catch (Throwable $exception) {
-    printCheck('.env file loaded correctly', false);
+    printCheck('TDB-001', '.env file loaded correctly', false);
 }
 
 $connection = null;
@@ -36,9 +41,9 @@ try {
     $database = Database::getInstance();
     $connection = $database->getConnection();
     $pdoConnected = true;
-    printCheck('PDO successfully connects to MySQL', $pdoConnected);
+    printCheck('TDB-002', 'PDO successfully connects to MySQL', $pdoConnected);
 } catch (Throwable $exception) {
-    printCheck('PDO successfully connects to MySQL', false);
+    printCheck('TDB-002', 'PDO successfully connects to MySQL', false);
 }
 
 $connectedDatabase = null;
@@ -48,12 +53,12 @@ if ($connection instanceof PDO) {
         $row = $statement !== false ? $statement->fetch(PDO::FETCH_ASSOC) : false;
         $connectedDatabase = is_array($row) ? ($row['database_name'] ?? null) : null;
         $databaseIsTaskFlow = $connectedDatabase === 'taskflow';
-        printCheck('Connected database is taskflow', $databaseIsTaskFlow);
+        printCheck('TDB-003', 'Connected database is taskflow', $databaseIsTaskFlow);
     } catch (Throwable $exception) {
-        printCheck('Connected database is taskflow', false);
+        printCheck('TDB-003', 'Connected database is taskflow', false);
     }
 } else {
-    printCheck('Connected database is taskflow', false);
+    printCheck('TDB-003', 'Connected database is taskflow', false);
 }
 
 if ($connection instanceof PDO) {
@@ -62,12 +67,12 @@ if ($connection instanceof PDO) {
         $sameInstance = $database === $secondDatabase;
         $sameConnection = $database->getConnection() === $secondDatabase->getConnection();
         $singletonIsConsistent = $sameInstance && $sameConnection;
-        printCheck('Singleton returns the same instance and PDO connection', $singletonIsConsistent);
+        printCheck('TDB-004', 'Singleton returns the same instance and PDO connection', $singletonIsConsistent);
     } catch (Throwable $exception) {
-        printCheck('Singleton returns the same instance and PDO connection', false);
+        printCheck('TDB-004', 'Singleton returns the same instance and PDO connection', false);
     }
 } else {
-    printCheck('Singleton returns the same instance and PDO connection', false);
+    printCheck('TDB-004', 'Singleton returns the same instance and PDO connection', false);
 }
 
 $requiredTables = ['users', 'tasks', 'categories', 'reminders'];
@@ -92,7 +97,13 @@ foreach ($requiredTables as $tableName) {
         }
     }
 
-    printCheck($tableName . ' table exists', $exists);
+    $tableTestId = [
+        'users' => 'TDB-005',
+        'tasks' => 'TDB-006',
+        'categories' => 'TDB-007',
+        'reminders' => 'TDB-008',
+    ][$tableName];
+    printCheck($tableTestId, $tableName . ' table exists', $exists);
     $checksPassed = $checksPassed && $exists;
 }
 
@@ -113,7 +124,7 @@ if ($connection instanceof PDO) {
     }
 }
 
-printCheck('An active administrator account exists', $activeAdministratorExists);
+printCheck('TDB-009', 'An active administrator account exists', $activeAdministratorExists);
 
 $allChecksPassed = $environmentLoaded
     && $pdoConnected
@@ -122,4 +133,13 @@ $allChecksPassed = $environmentLoaded
     && $checksPassed
     && $activeAdministratorExists;
 
+fwrite(
+    STDOUT,
+    sprintf(
+        "\nTotal tests: %d\nPassed tests: %d\nFailed tests: %d\n",
+        $passedTests + $failedTests,
+        $passedTests,
+        $failedTests
+    )
+);
 exit($allChecksPassed ? 0 : 1);

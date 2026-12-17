@@ -86,3 +86,26 @@ flowchart TD
 Reminder checks run when a page opens and once per minute while an authenticated page is visible. Delivery is in-app and does not require a background scheduler. The calendar accepts at most 63 inclusive dates per request; invalid or oversized ranges are rejected.
 
 The month and selected-day panels use the database range endpoint. Priority dots mark tasks on each day, and overdue tasks also receive a red indicator. The day panel renders shared task cards that show overdue status and preserve task edit/toggle actions. Upcoming tasks link to the task edit form.
+
+## Run the automated tests
+
+All automated test scripts are CLI-only and use plain PHP; no PHPUnit or Composer dependencies are required.
+
+1. For the database-backed tests, start **MySQL** in the XAMPP Control Panel and configure `.env` for the TaskFlow development/test database. The database must use InnoDB tables. The integration suite inserts uniquely named fixtures inside a transaction and rolls the transaction back, including account deletion; it does not persist test changes.
+2. Open PowerShell in `D:\xampp\htdocs\TaskFlow` and run the complete suite:
+
+   ```powershell
+   $php = 'D:\xampp\php\php.exe'
+   $tests = @(
+     '.\tests\run_unit_tests.php',
+     '.\tests\integration_test.php',
+     '.\tests\admin_test.php',
+     '.\tests\test_db.php'
+   )
+   foreach ($test in $tests) {
+     & $php $test
+     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+   }
+   ```
+
+`run_unit_tests.php` runs the MySQL-independent tests for `Validator` and the three task sorting strategies. `integration_test.php`, `admin_test.php`, and `test_db.php` require the configured MySQL database; the latter also verifies the `taskflow` schema and an active administrator. Results and known test scope are recorded in [docs/test-results.md](./docs/test-results.md).
