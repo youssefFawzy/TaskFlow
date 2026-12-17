@@ -306,7 +306,7 @@
           </div>
           <div class="form-group">
             <label class="label" for="new-user-password">Password <span class="required">*</span></label>
-            <input type="password" id="new-user-password" class="input" placeholder="At least 6 characters" minlength="6" required>
+          <input type="password" id="new-user-password" class="input" placeholder="At least 8 characters" minlength="8" required>
           </div>
           <div class="form-group">
             <label class="label" for="new-user-role">Account Role <span class="required">*</span></label>
@@ -356,7 +356,7 @@
           </div>
           <div class="form-group">
             <label class="label" for="edit-user-password">Reset Password (leave empty to keep current)</label>
-            <input type="password" id="edit-user-password" class="input" placeholder="Enter new password (optional)" minlength="6">
+          <input type="password" id="edit-user-password" class="input" placeholder="Enter new password (optional)" minlength="8">
           </div>
         </div>
         <div class="modal-footer">
@@ -371,12 +371,13 @@
 
   <!-- Core Scripts -->
   <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>
+  <script>window.TASKFLOW_ADMIN_CSRF = <?= json_encode($adminCsrfToken, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;</script>
   <script>window.TASKFLOW_CATEGORIES = <?= json_encode($categories ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?>;</script>
   <script src="public/js/layout.js?v=20261214-1"></script>
   <script src="public/js/auth.js"></script>
   <script src="public/js/category-data.js?v=20261213-1"></script>
   <script src="public/js/task-actions.js"></script>
-  <script src="public/js/admin.js"></script>
+  <script src="public/js/admin.js?v=20261217-4"></script>
   <script>
     initPage('admin', 'Admin Dashboard', 'Monitor users & tasks');
     initAdminDashboard();

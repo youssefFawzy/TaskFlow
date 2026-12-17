@@ -116,6 +116,15 @@ function renderSidebar(activePage) {
     </div>`;
 
   // Dark background behind the sidebar on mobile
+  const loginButton = document.getElementById('sidebar-login-btn');
+  if (loginButton) {
+    loginButton.href = appUrl('login');
+    loginButton.addEventListener('click', (event) => {
+      event.preventDefault();
+      window.location.assign(appUrl('login'));
+    });
+  }
+
   if (!document.querySelector('.sidebar-backdrop')) {
     const backdrop = document.createElement('div');
     backdrop.className = 'sidebar-backdrop';

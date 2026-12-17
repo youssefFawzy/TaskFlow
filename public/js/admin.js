@@ -4,180 +4,76 @@
    Pure Canvas Charts · User Analytics · Activity Reports
    ========================================================================= */
 
-// Sample seed tasks to ensure admin dashboard displays rich metrics out-of-the-box
-const INITIAL_DEMO_TASKS = [
-  {
-    id: 't_demo_1',
-    userId: 'u_admin_default',
-    title: 'Finalize Software Architecture Diagram',
-    description: 'Prepare the component diagram and dataflow specification for milestone 1 review.',
-    deadline: '2026-10-28T18:00',
-    priority: 'high',
-    category: 'work',
-    status: 'completed',
-    reminder: '1day',
-    createdAt: '2026-10-15T09:30:00.000Z',
-    completedAt: '2026-10-18T14:20:00.000Z'
-  },
-  {
-    id: 't_demo_2',
-    userId: 'u_demo_default',
-    title: 'Complete Software 1 Milestone Submission',
-    description: 'Consolidate individual member modules, perform end-to-end testing and deploy.',
-    deadline: '2026-10-25T23:59',
-    priority: 'high',
-    category: 'school',
-    status: 'pending',
-    reminder: '1hour',
-    createdAt: '2026-10-16T11:00:00.000Z',
-    completedAt: null
-  },
-  {
-    id: 't_demo_3',
-    userId: 'u_demo_default',
-    title: 'Weekly Grocery Shopping & Meal Prep',
-    description: 'Pick up fresh produce and organic ingredients for the upcoming study week.',
-    deadline: '2026-10-24T12:00',
-    priority: 'medium',
-    category: 'personal',
-    status: 'completed',
-    reminder: '15min',
-    createdAt: '2026-10-17T15:00:00.000Z',
-    completedAt: '2026-10-20T10:15:00.000Z'
-  },
-  {
-    id: 't_demo_4',
-    userId: 'u_admin_default',
-    title: 'Review System Access Logs and Security Audits',
-    description: 'Inspect user login sessions, token validations, and permission checks.',
-    deadline: '2026-10-22T17:00',
-    priority: 'high',
-    category: 'work',
-    status: 'completed',
-    reminder: '1day',
-    createdAt: '2026-10-18T08:00:00.000Z',
-    completedAt: '2026-10-21T16:00:00.000Z'
-  },
-  {
-    id: 't_demo_5',
-    userId: 'u_demo_default',
-    title: 'Morning 5K Jog & Cardio Session',
-    description: 'Maintain healthy habits with a morning workout session in the park.',
-    deadline: '2026-10-26T07:30',
-    priority: 'low',
-    category: 'health',
-    status: 'pending',
-    reminder: '15min',
-    createdAt: '2026-10-19T13:45:00.000Z',
-    completedAt: null
-  },
-  {
-    id: 't_demo_6',
-    userId: 'u_demo_default',
-    title: 'Database Normalization Review Session',
-    description: 'Analyze 3NF schemas and prepare notes for the software engineering quiz.',
-    deadline: '2026-10-20T16:00',
-    priority: 'medium',
-    category: 'school',
-    status: 'pending', // overdue
-    reminder: '1hour',
-    createdAt: '2026-10-12T10:00:00.000Z',
-    completedAt: null
-  },
-  {
-    id: 't_demo_7',
-    userId: 'u_admin_default',
-    title: 'Backup LocalStorage Snapshot to Cloud Archive',
-    description: 'Create encrypted backup of user account credentials and task state tables.',
-    deadline: '2026-10-30T19:00',
-    priority: 'medium',
-    category: 'other',
-    status: 'pending',
-    reminder: 'none',
-    createdAt: '2026-10-20T14:10:00.000Z',
-    completedAt: null
-  }
-];
+let adminUsers = [];
+let adminReportRows = [];
+let adminDashboardData = null;
+let adminCurrentUserId = null;
+const adminBasePath = new URL(document.baseURI).pathname.replace(/\/$/, '');
+const adminEndpoint = (path) => `${adminBasePath}/admin/${path}`;
 
-/**
- * Ensures demo tasks exist if localStorage is empty.
- */
-function ensureSampleTasks() {
-  try {
-    const raw = localStorage.getItem('todo_tasks');
-    if (!raw || raw === '[]') {
-      localStorage.setItem('todo_tasks', JSON.stringify(INITIAL_DEMO_TASKS));
-    }
-  } catch (e) {
-    console.error('Error seeding tasks:', e);
-  }
+async function adminRequest(path, options = {}) {
+  const response = await fetch(adminEndpoint(path), { credentials: 'same-origin', ...options,
+    headers: { ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }), ...(options.headers || {}) } });
+  const data = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
+  if (!response.ok) throw new Error(data.error || 'The admin request failed.');
+  return data;
+}
+
+function adminForm(values) {
+  const form = new URLSearchParams(values);
+  form.set('_csrf', window.TASKFLOW_ADMIN_CSRF || '');
+  return form;
+}
+
+function adminToast(message, type = 'error') {
+  if (typeof showToast === 'function') showToast(message, type); else window.alert(message);
 }
 
 /* =========================================================================
    1. MAIN INITIALIZATION
    ========================================================================= */
 function initAdminDashboard() {
-  // Enforce Admin Route Guard
-  if (typeof requireAdmin === 'function') {
-    if (!requireAdmin()) return;
-  }
-
-  ensureSampleTasks();
-
-  // Load and render all dashboard components
-  renderDashboardStats();
-  renderAdminCharts();
-  renderUsersTable();
-  initReportSection();
   initDashboardEvents();
+  loadAdminDashboard().catch(error => adminToast(error.message));
+  initReportSection();
+}
+
+async function loadAdminDashboard() {
+  const data = await adminRequest('dashboard');
+  adminDashboardData = data.dashboard;
+  adminUsers = data.users;
+  adminCurrentUserId = String(data.currentUserId);
+  renderDashboardStats(); renderAdminCharts();
+  renderUsersTable(document.getElementById('user-search')?.value || '');
 }
 
 /* =========================================================================
    2. STAT CARDS (#admin-stats)
    ========================================================================= */
 function renderDashboardStats() {
-  const users = typeof getUsers === 'function' ? getUsers() : [];
-  let tasks = [];
-  try {
-    tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-  } catch (e) {
-    tasks = [];
-  }
+  const dashboard = adminDashboardData;
+  if (!dashboard) return;
 
   // 1. Total Users (#total-users)
   const totalUsersEl = document.getElementById('total-users');
   if (totalUsersEl) {
-    totalUsersEl.textContent = users.length;
+    totalUsersEl.textContent = dashboard.users.total;
   }
 
   // 2. Active Users in last 7 days (#active-users)
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-  const activeUsersCount = users.filter(user => {
-    if (user.lastLogin) {
-      return new Date(user.lastLogin) >= sevenDaysAgo;
-    }
-    if (user.createdAt) {
-      return new Date(user.createdAt) >= sevenDaysAgo;
-    }
-    return user.role === 'admin';
-  }).length;
-
   const activeUsersEl = document.getElementById('active-users');
   if (activeUsersEl) {
-    activeUsersEl.textContent = activeUsersCount;
+    activeUsersEl.textContent = dashboard.users.active;
   }
 
   // 3. Total Tasks (#total-tasks)
   const totalTasksEl = document.getElementById('total-tasks');
   if (totalTasksEl) {
-    totalTasksEl.textContent = tasks.length;
+    totalTasksEl.textContent = dashboard.tasks.total;
   }
 
   // 4. Completion Rate (%) (#completion-rate)
-  const completedTasks = tasks.filter(t => t.status === 'completed').length;
-  const rate = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
+  const rate = dashboard.tasks.total ? Math.round((dashboard.tasks.completed / dashboard.tasks.total) * 100) : 0;
   const completionRateEl = document.getElementById('completion-rate');
   if (completionRateEl) {
     completionRateEl.textContent = `${rate}%`;
@@ -225,27 +121,13 @@ function drawCompletionChart() {
   const { ctx, width, height } = setupCanvasDPI(canvas);
   const theme = getCanvasThemeColors();
 
-  let tasks = [];
-  try {
-    tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-  } catch (e) {
-    tasks = [];
-  }
+  if (!adminDashboardData) return;
+  const tasks = adminDashboardData.tasks;
 
   const now = new Date();
-  let completed = 0;
-  let pending = 0;
-  let overdue = 0;
-
-  tasks.forEach(t => {
-    if (t.status === 'completed') {
-      completed++;
-    } else if (t.deadline && new Date(t.deadline) < now) {
-      overdue++;
-    } else {
-      pending++;
-    }
-  });
+  const completed = tasks.completed;
+  const pending = tasks.pending + tasks.in_progress;
+  const overdue = tasks.overdue;
 
   const data = [
     { label: 'Completed', count: completed, color: '#10b981' },
@@ -335,37 +217,15 @@ function drawCategoryChart() {
   const { ctx, width, height } = setupCanvasDPI(canvas);
   const theme = getCanvasThemeColors();
 
-  let tasks = [];
-  try {
-    tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-  } catch (e) {
-    tasks = [];
-  }
-
-  const categories = typeof getTaskCategories === 'function' ? getTaskCategories() : [
-    { id: 'work', name: 'Work', color: '#5684f4' },
-    { id: 'personal', name: 'Personal', color: '#ee60b7' },
-    { id: 'school', name: 'School', color: '#f5c342' },
-    { id: 'health', name: 'Health', color: '#32c98f' },
-    { id: 'other', name: 'Other', color: '#38bdf8' }
-  ];
-
-  const catCounts = {};
-  categories.forEach(c => { catCounts[c.id] = 0; });
-  tasks.forEach(t => {
-    const cid = (t.category || 'other').toLowerCase();
-    catCounts[cid] = (catCounts[cid] || 0) + 1;
-  });
-
-  const slices = categories.map(c => ({
-    label: c.name,
-    count: catCounts[c.id] || 0,
-    color: c.color || '#5684f4'
-  })).filter(s => s.count > 0);
+  if (!adminDashboardData) return;
+  const categories = adminDashboardData.categories;
+  const colors = ['#5684f4','#ee60b7','#f5c342','#32c98f','#38bdf8','#ef4444'];
+  const catCounts = Object.fromEntries(categories.map(c => [c.name, Number(c.total)]));
+  const slices = categories.map((c,i) => ({label:c.name,count:Number(c.total),color:colors[i%colors.length]})).filter(s=>s.count>0);
 
   ctx.clearRect(0, 0, width, height);
 
-  const total = tasks.length;
+  const total = categories.reduce((sum,category)=>sum+Number(category.total),0);
   const centerX = width / 2;
   const centerY = height / 2;
   const outerRadius = Math.min(centerX, centerY) - 20;
@@ -414,11 +274,11 @@ function drawCategoryChart() {
   // Update Legend HTML
   const legendEl = document.getElementById('category-chart-legend');
   if (legendEl) {
-    legendEl.innerHTML = categories.map(cat => {
-      const count = catCounts[cat.id] || 0;
+    legendEl.innerHTML = categories.map((cat,index) => {
+      const count = catCounts[cat.name] || 0;
       return `
         <div class="chart-legend-item">
-          <span class="chart-legend-dot" style="background:${cat.color}"></span>
+          <span class="chart-legend-dot" style="background:${colors[index%colors.length]}"></span>
           <span>${escapeHTML(cat.name)}: <strong>${count}</strong></span>
         </div>`;
     }).join('');
@@ -435,23 +295,12 @@ function drawPriorityChart() {
   const { ctx, width, height } = setupCanvasDPI(canvas);
   const theme = getCanvasThemeColors();
 
-  let tasks = [];
-  try {
-    tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-  } catch (e) {
-    tasks = [];
-  }
+  if (!adminDashboardData) return;
+  const tasks = adminDashboardData.tasks;
 
-  let high = 0;
-  let medium = 0;
-  let low = 0;
-
-  tasks.forEach(t => {
-    const p = (t.priority || 'medium').toLowerCase();
-    if (p === 'high') high++;
-    else if (p === 'low') low++;
-    else medium++;
-  });
+  const high = Number(tasks.high_priority || 0);
+  const medium = Number(tasks.medium_priority || 0);
+  const low = Number(tasks.low_priority || 0);
 
   const total = high + medium + low;
   const slices = [
@@ -534,13 +383,8 @@ function renderUsersTable(filterQuery = '') {
   const countEl = document.getElementById('users-count-badge');
   if (!tbody) return;
 
-  const users = typeof getUsers === 'function' ? getUsers() : [];
-  let tasks = [];
-  try {
-    tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-  } catch (e) {
-    tasks = [];
-  }
+  if (!adminDashboardData) return;
+  const users = adminUsers;
 
   const query = (filterQuery || '').trim().toLowerCase();
 
@@ -567,42 +411,30 @@ function renderUsersTable(filterQuery = '') {
     return;
   }
 
-  const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
+  const currentUser = {id:adminCurrentUserId};
 
   tbody.innerHTML = filteredUsers.map(user => {
     // Tasks for this user
-    const userTasks = tasks.filter(t => t.userId === user.id);
-    const totalT = userTasks.length;
-    const completedT = userTasks.filter(t => t.status === 'completed').length;
+    const totalT = Number(user.task_count);
+    const completedT = Number(user.completed_count);
     const pct = totalT > 0 ? Math.round((completedT / totalT) * 100) : 0;
 
     // Registered date
     let regDate = 'N/A';
-    if (user.createdAt) {
-      const d = new Date(user.createdAt);
+    if (user.created_at) {
+      const d = new Date(user.created_at);
       regDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     }
 
     // Last Login date
-    let lastLogin = '<span class="text-muted">Never</span>';
-    if (user.lastLogin) {
-      const d = new Date(user.lastLogin);
-      const diffHrs = Math.round((new Date() - d) / (1000 * 60 * 60));
-      if (diffHrs < 1) {
-        lastLogin = '<span class="text-success font-semibold">Active now</span>';
-      } else if (diffHrs < 24) {
-        lastLogin = `${diffHrs}h ago`;
-      } else {
-        lastLogin = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      }
-    }
+    const lastLogin = Number(user.is_active) ? '<span class="text-success font-semibold">Active account</span>' : '<span class="text-muted">Inactive</span>';
 
     const initial = (user.name || user.email || 'U').charAt(0).toUpperCase();
     const roleBadge = user.role === 'admin'
       ? '<span class="badge badge-high">Admin</span>'
       : '<span class="badge badge-low">Member</span>';
 
-    const isSelf = currentUser && currentUser.id === user.id;
+    const isSelf = currentUser && String(currentUser.id) === String(user.id);
 
     return `
       <tr data-user-id="${user.id}">
@@ -615,7 +447,7 @@ function renderUsersTable(filterQuery = '') {
             </div>
           </div>
         </td>
-        <td>${roleBadge}</td>
+        <td>${roleBadge}<br><span class="text-xs ${Number(user.is_active) ? 'text-success' : 'text-muted'}">${Number(user.is_active) ? 'Active' : 'Inactive'}</span></td>
         <td>${escapeHTML(regDate)}</td>
         <td>${lastLogin}</td>
         <td><strong>${totalT}</strong> <span class="text-muted text-xs">tasks</span></td>
@@ -637,6 +469,7 @@ function renderUsersTable(filterQuery = '') {
               <svg class="icon" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               Edit
             </button>
+            <button type="button" class="btn btn-ghost btn-sm toggle-user-btn" data-user-id="${user.id}" data-active="${Number(user.is_active)?'0':'1'}" ${isSelf?'disabled':''}>${Number(user.is_active)?'Deactivate':'Activate'}</button>
             <button type="button" class="btn btn-ghost btn-sm delete-user-btn" data-user-id="${user.id}" data-user-name="${escapeHTML(user.name || user.email)}" ${isSelf ? 'disabled title="Cannot delete your active account"' : 'title="Delete User"'} style="${isSelf ? 'opacity: 0.4; cursor: not-allowed;' : 'color: var(--danger);'}">
               <svg class="icon" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               Delete
@@ -671,30 +504,28 @@ function renderUsersTable(filterQuery = '') {
       await handleDeleteUser(uid, uname);
     });
   });
+  tbody.querySelectorAll('.toggle-user-btn').forEach(btn => btn.addEventListener('click', async () => {
+    try { await adminRequest('users/active',{method:'POST',body:adminForm({id:btn.dataset.userId,active:btn.dataset.active})}); await loadAdminDashboard(); }
+    catch(error){adminToast(error.message);}
+  }));
 }
 
 /** User detail modal */
 function openUserTasksModal(userId, userName) {
-  let tasks = [];
-  try {
-    tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-  } catch (e) {
-    tasks = [];
-  }
-
-  const userTasks = tasks.filter(t => t.userId === userId);
   const modalTitle = document.getElementById('user-tasks-modal-title');
   const modalBody = document.getElementById('user-tasks-modal-content');
-
-  if (modalTitle) modalTitle.textContent = `Tasks for ${userName} (${userTasks.length})`;
-
-  if (modalBody) {
-    if (userTasks.length === 0) {
+  if (modalTitle) modalTitle.textContent = `Tasks for ${userName}`;
+  if (modalBody) modalBody.innerHTML = '<p class="text-muted text-center py-4">Loading tasks…</p>';
+  if (typeof openModal === 'function') openModal('user-tasks-modal');
+  adminRequest(`tasks?user_id=${encodeURIComponent(userId)}`).then(({tasks}) => {
+    if (modalTitle) modalTitle.textContent = `Tasks for ${userName} (${tasks.length})`;
+    if (!modalBody) return;
+    if (tasks.length === 0) {
       modalBody.innerHTML = `<p class="text-muted text-center py-4">This user has not created any tasks yet.</p>`;
     } else {
       modalBody.innerHTML = `
         <div class="user-tasks-modal-list">
-          ${userTasks.map(t => {
+          ${tasks.map(t => {
             const isDone = t.status === 'completed';
             const cat = t.category || 'General';
             const prio = (t.priority || 'medium').toUpperCase();
@@ -717,17 +548,12 @@ function openUserTasksModal(userId, userName) {
           }).join('')}
         </div>`;
     }
-  }
-
-  if (typeof openModal === 'function') {
-    openModal('user-tasks-modal');
-  }
+  }).catch(error => { if (modalBody) modalBody.textContent = error.message; });
 }
 
 /** Open edit user modal with pre-populated values */
 function openEditUserModal(userId) {
-  const users = typeof getUsers === 'function' ? getUsers() : [];
-  const user = users.find(u => u.id === userId);
+  const user = adminUsers.find(u => String(u.id) === String(userId));
   if (!user) {
     if (typeof showToast === 'function') {
       showToast('User account not found.', 'error');
@@ -755,30 +581,19 @@ function openEditUserModal(userId) {
 /** Delete a user and cascade their tasks */
 async function handleDeleteUser(userId, userName) {
   const currentUser = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-  if (currentUser && currentUser.id === userId) {
+  if (currentUser && String(currentUser.id) === String(userId)) {
     if (typeof showToast === 'function') {
       showToast('You cannot delete your own active administrator account.', 'warning');
     }
     return;
   }
 
-  const users = typeof getUsers === 'function' ? getUsers(false) : [];
-  const targetUser = users.find(u => u.id === userId);
+  const targetUser = adminUsers.find(u => String(u.id) === String(userId));
   if (!targetUser) {
     if (typeof showToast === 'function') {
       showToast('User account not found.', 'error');
     }
     return;
-  }
-
-  if (targetUser.role === 'admin') {
-    const adminCount = users.filter(u => u.role === 'admin').length;
-    if (adminCount <= 1) {
-      if (typeof showToast === 'function') {
-        showToast('Cannot delete the last remaining administrator account.', 'warning');
-      }
-      return;
-    }
   }
 
   const confirmed = typeof confirmDialog === 'function'
@@ -791,27 +606,8 @@ async function handleDeleteUser(userId, userName) {
 
   if (!confirmed) return;
 
-  const remainingUsers = users.filter(u => u.id !== userId);
-  saveUsers(remainingUsers);
-
-  // Cascade delete all tasks belonging to this user
-  try {
-    let tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-    const prevCount = tasks.length;
-    tasks = tasks.filter(t => t.userId !== userId);
-    localStorage.setItem('todo_tasks', JSON.stringify(tasks));
-  } catch (e) {
-    console.error('Error cascading task deletions:', e);
-  }
-
-  if (typeof showToast === 'function') {
-    showToast(`User "${targetUser.name || targetUser.email}" and their tasks were deleted.`, 'success');
-  }
-
-  renderDashboardStats();
-  renderAdminCharts();
-  const searchInput = document.getElementById('user-search');
-  renderUsersTable(searchInput ? searchInput.value : '');
+  try { await adminRequest('users/delete',{method:'POST',body:adminForm({id:userId})}); adminToast(`User "${targetUser.name}" and their data were deleted.`,'success'); await loadAdminDashboard(); }
+  catch(error){adminToast(error.message);}
 }
 
 
@@ -835,31 +631,18 @@ function initReportSection() {
   startInput.value = past30.toISOString().split('T')[0];
 
   function updateSummary() {
-    const sDate = startInput.value ? new Date(startInput.value) : null;
-    const eDate = endInput.value ? new Date(endInput.value + 'T23:59:59') : null;
-
-    let tasks = [];
-    try {
-      tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-    } catch (e) {
-      tasks = [];
+    if (startInput.value && endInput.value && startInput.value > endInput.value) {
+      if (summaryText) summaryText.textContent = 'The start date must be on or before the end date.';
+      return;
     }
-
-    const matched = tasks.filter(t => {
-      const taskDate = new Date(t.createdAt || t.deadline || Date.now());
-      if (sDate && taskDate < sDate) return false;
-      if (eDate && taskDate > eDate) return false;
-      return true;
-    });
-
-    if (summaryText) {
-      summaryText.innerHTML = `Date filter matches <strong>${matched.length}</strong> tasks from <strong>${usersCountForTasks(matched)}</strong> accounts.`;
-    }
-  }
-
-  function usersCountForTasks(taskList) {
-    const uids = new Set(taskList.map(t => t.userId || 'guest'));
-    return uids.size;
+    if (summaryText) summaryText.textContent = 'Loading report totals…';
+    const query = new URLSearchParams();
+    if (startInput.value) query.set('from', startInput.value);
+    if (endInput.value) query.set('to', endInput.value);
+    adminRequest(`report?${query}`).then(data => {
+      adminReportRows = data.rows;
+      if (summaryText) summaryText.innerHTML = `Date filter matches <strong>${data.count}</strong> tasks from <strong>${data.accounts}</strong> accounts.`;
+    }).catch(error => { if (summaryText) summaryText.textContent = error.message; });
   }
 
   startInput.addEventListener('change', updateSummary);
@@ -884,7 +667,7 @@ function initReportSection() {
         d.setDate(now.getDate() - 30);
         startInput.value = d.toISOString().split('T')[0];
       } else if (preset === 'all') {
-        startInput.value = '2026-01-01';
+        startInput.value = '';
       }
       updateSummary();
     });
@@ -902,26 +685,13 @@ function initReportSection() {
  * Generates and triggers download of CSV report
  */
 function exportCSVReport(startDateStr, endDateStr) {
-  let tasks = [];
-  try {
-    tasks = JSON.parse(localStorage.getItem('todo_tasks') || '[]');
-  } catch (e) {
-    tasks = [];
-  }
+  const query = new URLSearchParams();
+  if (startDateStr) query.set('from', startDateStr);
+  if (endDateStr) query.set('to', endDateStr);
+  adminRequest(`report?${query}`).then(data => downloadReportCsv(data.rows)).catch(error => adminToast(error.message));
+}
 
-  const users = typeof getUsers === 'function' ? getUsers() : [];
-  const userMap = {};
-  users.forEach(u => { userMap[u.id] = u; });
-
-  const sDate = startDateStr ? new Date(startDateStr) : null;
-  const eDate = endDateStr ? new Date(endDateStr + 'T23:59:59') : null;
-
-  const matchedTasks = tasks.filter(t => {
-    const taskDate = new Date(t.createdAt || t.deadline || Date.now());
-    if (sDate && taskDate < sDate) return false;
-    if (eDate && taskDate > eDate) return false;
-    return true;
-  });
+function downloadReportCsv(matchedTasks) {
 
   if (matchedTasks.length === 0) {
     if (typeof showToast === 'function') {
@@ -955,18 +725,17 @@ function exportCSVReport(startDateStr, endDateStr) {
   const rows = [headers.join(',')];
 
   matchedTasks.forEach(t => {
-    const user = userMap[t.userId] || { name: 'Guest / Unknown', email: 'guest@taskflow.local' };
     const row = [
       escapeCSV(t.id),
       escapeCSV(t.title),
       escapeCSV(t.category || 'General'),
       escapeCSV(t.priority || 'Medium'),
       escapeCSV(t.status || 'pending'),
-      escapeCSV(t.createdAt || ''),
+      escapeCSV(t.created_at || ''),
       escapeCSV(t.deadline || ''),
-      escapeCSV(t.completedAt || ''),
-      escapeCSV(user.name || 'Member'),
-      escapeCSV(user.email || '')
+      escapeCSV(t.completed_at || ''),
+      escapeCSV(t.user_name || 'Member'),
+      escapeCSV(t.user_email || '')
     ];
     rows.push(row.join(','));
   });
@@ -1018,47 +787,32 @@ function initDashboardEvents() {
   // Handle Create User Form submission (#create-user-form)
   const createUserForm = document.getElementById('create-user-form');
   if (createUserForm) {
-    createUserForm.addEventListener('submit', (event) => {
+    createUserForm.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (typeof showToast === 'function') {
-        showToast('Account administration is not connected to the database yet.', 'warning');
-      }
+      const values={name:document.getElementById('new-user-name').value,email:document.getElementById('new-user-email').value,password:document.getElementById('new-user-password').value,role:document.getElementById('new-user-role').value};
+      try { await adminRequest('users/create',{method:'POST',body:adminForm(values)}); closeModal('create-user-modal'); createUserForm.reset(); adminToast('Account created.','success'); await loadAdminDashboard(); }
+      catch(error){adminToast(error.message);}
     });
   }
 
   // Handle Edit User Form submission (#edit-user-form)
   const editUserForm = document.getElementById('edit-user-form');
   if (editUserForm) {
-    editUserForm.addEventListener('submit', (event) => {
+    editUserForm.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (typeof showToast === 'function') {
-        showToast('Account administration is not connected to the database yet.', 'warning');
-      }
+      const values={id:document.getElementById('edit-user-id').value,name:document.getElementById('edit-user-name').value,email:document.getElementById('edit-user-email').value,password:document.getElementById('edit-user-password').value,role:document.getElementById('edit-user-role').value};
+      try { await adminRequest('users/update',{method:'POST',body:adminForm(values)}); closeModal('edit-user-modal'); editUserForm.reset(); adminToast('Account updated.','success'); await loadAdminDashboard(); }
+      catch(error){adminToast(error.message);}
     });
   }
 
   // Refresh Button
   const refreshBtn = document.getElementById('refresh-admin-btn');
   if (refreshBtn) {
-    refreshBtn.addEventListener('click', () => {
-      renderDashboardStats();
-      renderAdminCharts();
-      renderUsersTable(searchInput ? searchInput.value : '');
-      initReportSection();
-      if (typeof showToast === 'function') {
-        showToast('Dashboard metrics refreshed!', 'info');
-      }
+    refreshBtn.addEventListener('click', async () => {
+      try { await loadAdminDashboard(); adminToast('Dashboard refreshed.','info'); } catch(error){adminToast(error.message);}
     });
   }
-
-  // Listen for storage changes across other tabs
-  window.addEventListener('storage', (e) => {
-    if (e.key === 'todo_tasks') {
-      renderDashboardStats();
-      renderAdminCharts();
-      renderUsersTable(searchInput ? searchInput.value : '');
-    }
-  });
 
   // Re-draw canvas charts on window resize
   let resizeTimer = null;

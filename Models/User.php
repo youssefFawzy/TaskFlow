@@ -69,4 +69,44 @@ class User extends BaseModel
             ]
         );
     }
+
+    public function findAllWithTaskStats(): array
+    {
+        return $this->fetchAll(
+            'SELECT u.id, u.name, u.email, u.role, u.is_active, u.created_at,
+                    COUNT(t.id) AS task_count,
+                    COALESCE(SUM(t.status = \'completed\'), 0) AS completed_count
+             FROM users u LEFT JOIN tasks t ON t.user_id = u.id
+             GROUP BY u.id, u.name, u.email, u.role, u.is_active, u.created_at
+             ORDER BY u.created_at DESC, u.id DESC'
+        );
+    }
+
+    public function createByAdmin(string $name, string $email, string $passwordHash, string $role): int
+    {
+        $this->execute('INSERT INTO users (name,email,password,role) VALUES (:name,:email,:password,:role)',
+            ['name'=>$name,'email'=>$email,'password'=>$passwordHash,'role'=>$role]);
+        return $this->lastInsertId();
+    }
+
+    public function updateByAdmin(int $id, string $name, string $email, string $role): void
+    {
+        $this->execute('UPDATE users SET name=:name,email=:email,role=:role WHERE id=:id',
+            ['name'=>$name,'email'=>$email,'role'=>$role,'id'=>$id]);
+    }
+
+    public function updateActive(int $id, bool $active): void
+    {
+        $this->execute('UPDATE users SET is_active=:active WHERE id=:id', ['active'=>$active ? 1 : 0,'id'=>$id]);
+    }
+
+    public function deleteAccount(int $id): void
+    {
+        $this->execute('DELETE FROM users WHERE id=:id', ['id'=>$id]);
+    }
+
+    public function countAdmins(): int
+    {
+        return (int) ($this->fetchOne("SELECT COUNT(*) AS total FROM users WHERE role='admin' AND is_active=1")['total'] ?? 0);
+    }
 }

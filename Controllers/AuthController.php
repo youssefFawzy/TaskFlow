@@ -7,7 +7,7 @@ class AuthController extends Controller
     public function login(): void
     {
         $user = Auth::currentUser();
-        if ($user !== null) {
+        if ($user !== null && empty($user['isGuest'])) {
             $this->redirect(Auth::url($user['role'] === 'admin' ? 'admin' : 'tasks'));
         }
 
@@ -21,7 +21,7 @@ class AuthController extends Controller
     public function register(): void
     {
         $user = Auth::currentUser();
-        if ($user !== null) {
+        if ($user !== null && empty($user['isGuest'])) {
             $this->redirect(Auth::url($user['role'] === 'admin' ? 'admin' : 'tasks'));
         }
 
