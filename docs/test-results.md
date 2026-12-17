@@ -10,11 +10,13 @@
 
 ## Verification
 
-- PHP syntax checks passed for the changed controller, models, view, and routes.
-- JavaScript syntax check passed for `public/js/admin.js`.
+- PHP syntax checks passed for the admin and authentication controllers, user and report models, and admin view.
+- JavaScript syntax checks passed for `public/js/admin.js` and `public/js/layout.js`.
 - `git diff --check` passed.
-- Database-backed scripts: `php tests/admin_test.php` and `php tests/integration_test.php`.
+- `php tests/admin_test.php`: all 3 database checks passed.
+- `php tests/integration_test.php`: all 3 database checks passed, including schema fields, task/report joins, and dashboard totals against the database count.
+- The current QA dataset returns 3 accounts, 6 tasks, 2 completed tasks, and 1 overdue task.
 
 ## Environment note
 
-The local MySQL connection attempt did not complete in this environment, so the database scripts and interactive admin flows still need to be run with XAMPP MySQL started and the project `.env` configured.
+Automated database checks passed. A full interactive browser run of create/edit/deactivate/delete, non-admin denial, and CSV download was not completed in this verification pass; perform those UI checks in the local browser before treating the complete end-to-end acceptance flow as verified.
