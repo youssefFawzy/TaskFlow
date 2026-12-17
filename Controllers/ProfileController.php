@@ -44,6 +44,11 @@ class ProfileController extends Controller
             return;
         }
 
+        if ($action === 'delete_account') {
+            $this->deleteAccount();
+            return;
+        }
+
         http_response_code(400);
         $this->setError('Choose a valid profile action.');
         $this->redirect(Auth::url('profile'));
@@ -143,6 +148,60 @@ class ProfileController extends Controller
         Auth::refreshSession();
         $_SESSION['profile_success'] = 'Your password has been changed.';
         $this->redirect(Auth::url('profile'));
+    }
+
+    private function deleteAccount(): void
+    {
+        $user = Auth::currentUser();
+        if ($user === null) {
+            $this->redirect(Auth::url('login'));
+        }
+
+        if ($user['role'] === 'admin') {
+            $this->setError('Administrator accounts cannot be deleted from the profile page.');
+            $this->redirect(Auth::url('profile'));
+        }
+
+        $userId = filter_var($_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($userId === false || $userId <= 0) {
+            $this->redirect(Auth::url('login'));
+        }
+
+        $validator = new Validator();
+        $currentPassword = $validator->requiredString(
+            $_POST['current_password'] ?? null,
+            'Current password',
+            1,
+            128,
+            false
+        );
+
+        if ($validator->hasErrors()) {
+            $this->setError($validator->firstError());
+            $this->redirect(Auth::url('profile'));
+        }
+
+        try {
+            $model = new User();
+            $storedUser = $model->findById($userId);
+            if ($storedUser === null) {
+                $this->redirect(Auth::url('login'));
+            }
+
+            if (!password_verify($currentPassword, $storedUser['password'])) {
+                $this->setError('The current password is incorrect.');
+                $this->redirect(Auth::url('profile'));
+            }
+
+            $model->deleteAccount($userId);
+        } catch (PDOException $exception) {
+            error_log('TaskFlow account deletion database error: ' . $exception->getMessage());
+            $this->setError('Your account could not be deleted. Please try again.');
+            $this->redirect(Auth::url('profile'));
+        }
+
+        Auth::logout();
+        $this->redirect(Auth::url('login'));
     }
 
     private function setError(?string $message): void

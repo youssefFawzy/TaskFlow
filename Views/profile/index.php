@@ -223,6 +223,7 @@
               </form>
             </section>
 
+            <?php if (($profileUser['role'] ?? '') !== 'admin'): ?>
             <!-- Danger Zone: Delete Account (#delete-account-btn) -->
             <section class="card danger-zone-card" style="grid-column: 1 / -1;">
               <div class="card-header">
@@ -234,14 +235,15 @@
               <div class="flex justify-between items-center flex-wrap gap-4">
                 <div>
                   <h4 style="font-size: var(--fs-base); font-weight: 600;">Delete this account</h4>
-                  <p class="text-sm text-muted mt-1">Account deletion is not available in this release.</p>
+                  <p class="text-sm text-muted mt-1">Permanently delete your account and all associated data.</p>
                 </div>
-                <button type="button" class="btn btn-danger" id="delete-account-btn" disabled>
+                <button type="button" class="btn btn-danger" id="delete-account-btn" onclick="openModal('delete-account-modal')">
                   <svg class="icon" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-                  <span>Unavailable</span>
+                  <span>Delete Account</span>
                 </button>
               </div>
             </section>
+            <?php endif; ?>
 
           </div>
 
@@ -250,6 +252,47 @@
       </main>
     </div>
   </div>
+
+  <?php if (($profileUser['role'] ?? '') !== 'admin'): ?>
+  <div class="modal-overlay" id="delete-account-modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3>Delete your account?</h3>
+          <p class="text-sm text-muted">This action cannot be undone.</p>
+        </div>
+        <button type="button" class="btn-icon" data-close-modal aria-label="Close dialog">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form class="form" method="post" action="profile">
+        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="action" value="delete_account">
+        <div class="modal-body">
+          <p class="text-sm text-danger mb-4">
+            Deleting your account permanently deletes all associated tasks, categories, and reminders.
+          </p>
+          <div class="form-group">
+            <label class="label" for="delete-account-password">Current Password</label>
+            <input
+              type="password"
+              id="delete-account-password"
+              name="current_password"
+              class="input"
+              required
+              maxlength="128"
+              autocomplete="current-password"
+            >
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+          <button type="submit" class="btn btn-danger">Permanently Delete Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <?php endif; ?>
 
   <div class="bg-glow" aria-hidden="true"></div>
   <?php require dirname(__DIR__) . '/partials/auth-bootstrap.php'; ?>

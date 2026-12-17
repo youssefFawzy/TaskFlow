@@ -330,7 +330,7 @@
       <div class="modal-header">
         <div>
           <h3>Edit User Account</h3>
-          <p class="text-sm text-muted">Update user details, permissions, and role.</p>
+          <p class="text-sm text-muted">Update user details and account role.</p>
         </div>
         <button class="btn-icon" data-close-modal aria-label="Close modal">
           <svg class="icon" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
@@ -353,10 +353,6 @@
               <option value="user">Member (Standard User)</option>
               <option value="admin">Administrator</option>
             </select>
-          </div>
-          <div class="form-group">
-            <label class="label" for="edit-user-password">Reset Password (leave empty to keep current)</label>
-          <input type="password" id="edit-user-password" class="input" placeholder="Enter new password (optional)" minlength="8">
           </div>
         </div>
         <div class="modal-footer">

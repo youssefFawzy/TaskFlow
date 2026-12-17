@@ -565,13 +565,11 @@ function openEditUserModal(userId) {
   const nameInput = document.getElementById('edit-user-name');
   const emailInput = document.getElementById('edit-user-email');
   const roleSelect = document.getElementById('edit-user-role');
-  const passInput = document.getElementById('edit-user-password');
 
   if (idInput) idInput.value = user.id;
   if (nameInput) nameInput.value = user.name || '';
   if (emailInput) emailInput.value = user.email || '';
   if (roleSelect) roleSelect.value = user.role || 'user';
-  if (passInput) passInput.value = '';
 
   if (typeof openModal === 'function') {
     openModal('edit-user-modal');
@@ -800,7 +798,7 @@ function initDashboardEvents() {
   if (editUserForm) {
     editUserForm.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const values={id:document.getElementById('edit-user-id').value,name:document.getElementById('edit-user-name').value,email:document.getElementById('edit-user-email').value,password:document.getElementById('edit-user-password').value,role:document.getElementById('edit-user-role').value};
+      const values={id:document.getElementById('edit-user-id').value,name:document.getElementById('edit-user-name').value,email:document.getElementById('edit-user-email').value,role:document.getElementById('edit-user-role').value};
       try { await adminRequest('users/update',{method:'POST',body:adminForm(values)}); closeModal('edit-user-modal'); editUserForm.reset(); adminToast('Account updated.','success'); await loadAdminDashboard(); }
       catch(error){adminToast(error.message);}
     });

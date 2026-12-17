@@ -58,13 +58,11 @@ final class AdminController extends Controller
         $id=filter_var($_POST['id']??null,FILTER_VALIDATE_INT); $model=new User(); $target=$id ? $model->findById((int)$id):null;
         if(!$target){$this->json(['error'=>'User not found.'],404);return;}
         $v=new Validator(); $name=$v->requiredString($_POST['name']??null,'Name',1,100); $email=$v->email($_POST['email']??null); $role=$this->role($_POST['role']??null);
-        $passwordRaw=$_POST['password']??''; $password=null;
-        if($passwordRaw!=='') $password=$v->password($passwordRaw);
         if($v->hasErrors()||$role===null){$this->json(['error'=>$v->firstError()??'Choose a valid account role.'],422);return;}
         $current=Auth::currentUser();
         if((int)$current['id']===(int)$id && ($role!=='admin'||!(bool)$target['is_active'])){$this->json(['error'=>'You cannot remove administrator access from your own active account.'],409);return;}
         if($target['role']==='admin' && $role!=='admin' && (bool)$target['is_active'] && $model->countAdmins()<=1){$this->json(['error'=>'At least one active administrator must remain.'],409);return;}
-        try{$model->updateByAdmin((int)$id,$name,$email,$role); if($password!==null)$model->updatePassword((int)$id,password_hash($password,PASSWORD_DEFAULT));}
+        try{$model->updateByAdmin((int)$id,$name,$email,$role);}
         catch(PDOException $e){if($e->getCode()==='23000'){$this->json(['error'=>'That email address is already registered.'],409);return;}error_log('Admin update user: '.$e->getMessage());$this->json(['error'=>'Account could not be updated.'],503);return;}
         $this->json(['success'=>true,'message'=>'Account updated.']);
     }
